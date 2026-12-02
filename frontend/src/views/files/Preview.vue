@@ -1185,8 +1185,8 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 42px;
-  height: 42px;
+  width: 38px;
+  height: 38px;
   border: 0;
   border-radius: 50%;
   background: rgb(255 255 255 / 12%);
@@ -1201,7 +1201,15 @@ export default {
 }
 
 .lightbox-btn i {
-  font-size: 22px;
+  font-size: 20px;
+}
+
+@media (width <= 768px) {
+  .video-download-fab {
+    padding: 0.4em 0.8em;
+    min-height: 34px;
+    font-size: 0.85rem;
+  }
 }
 
 .av-preview-loading {

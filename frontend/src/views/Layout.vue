@@ -178,6 +178,9 @@ export default {
       return {};
     },
     popupEnabled() {
+      if (getters.isMobile()) {
+        return false;
+      }
       if (!state.user || state.user?.username === "") {
         return false;
       }

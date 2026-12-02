@@ -563,5 +563,14 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
   #breadcrumbs ul li a {
     max-width: min(55vw, 14em);
   }
+
+  .breadcrumb-up-button {
+    width: 2.15em;
+    height: 2.15em;
+  }
+
+  .breadcrumb-up-button i {
+    font-size: 1.1em;
+  }
 }
 </style>

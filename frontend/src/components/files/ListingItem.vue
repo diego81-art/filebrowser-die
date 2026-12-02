@@ -32,7 +32,7 @@
     @mouseup="cancelContext"
   >
     <div v-if="showSelectionCheckbox" class="item-select-checkbox" :class="{ checked: isSelected }" aria-hidden="true">
-      <i class="material-symbols">{{ isSelected ? "check_box" : "check_box_outline_blank" }}</i>
+      <i v-if="isSelected" class="material-symbols">check</i>
     </div>
     <div :class="{ 'gallery-div': galleryView }">
       <Icon
@@ -92,19 +92,6 @@
       :clickable="true"
       :isShared="isShared"
     />
-    <button
-      v-if="showItemMoreButton"
-      type="button"
-      class="item-more-btn"
-      :class="{ 'item-more-btn--gallery': galleryView }"
-      :aria-label="$t('general.actions')"
-      :title="$t('general.actions')"
-      @click.stop.prevent="openQuickMenu"
-      @touchstart.stop
-      @touchend.stop
-    >
-      <i class="material-symbols">more_vert</i>
-    </button>
   </component>
 </template>
 
@@ -342,15 +329,6 @@ export default {
     showSelectionCheckbox() {
       return Boolean(this.updateGlobalState && this.isClickable && state.multiple);
     },
-    showItemMoreButton() {
-      return Boolean(
-        this.updateGlobalState &&
-          this.isClickable &&
-          !this.disableContextMenu &&
-          getters.isMobile() &&
-          !state.multiple,
-      );
-    },
     selected() {
       return state.selected;
     },
@@ -362,6 +340,7 @@ export default {
       return selectedIndexSet.value.has(Number(this.index));
     },
     isDraggable() {
+      if (getters.isMobile()) return false;
       return (
         (this.readOnly === undefined && getters.sourcePermissions(this.source).modify)
         || state.shareInfo.allowCreate
@@ -592,7 +571,7 @@ export default {
     /** @param {MouseEvent} event */
     onRightClick(event) {
       event.preventDefault(); // Prevent default context menu
-      if (this.suppressNextContextMenu) {
+      if (getters.isMobile() || this.suppressNextContextMenu) {
         event.stopPropagation();
         this.suppressNextContextMenu = false;
         return;
@@ -820,22 +799,6 @@ export default {
         notifyMoveCopyFailure(error);
       }
     },
-    /** @param {MouseEvent} event */
-    openQuickMenu(event) {
-      if (!this.updateGlobalState || this.disableContextMenu) return;
-      mutations.resetSelected();
-      mutations.addSelected(this.index);
-      mutations.setLastSelectedIndex(Number(this.index));
-      mutations.showPrompt({
-        name: "ContextMenu",
-        props: {
-          showCentered: getters.isMobile(),
-          posX: event.clientX,
-          posY: event.clientY,
-          showLimitedOptions: this.showLimitedOptions,
-        },
-      });
-    },
     /** @param {TouchEvent} event */
     addSelected(event) {
       if (event.type !== "touchstart" || !this.updateGlobalState || !this.isClickable) {
@@ -863,29 +826,13 @@ export default {
           navigator.vibrate?.(18);
         } catch { /* ignore */ }
 
+        // Long-press exclusively activates selection mode and selects the item (never opens ContextMenu)
         if (!state.multiple) {
           mutations.setMultiple(true);
-          if (!this.isSelected) {
-            mutations.addSelected(this.index);
-            mutations.setLastSelectedIndex(Number(this.index));
-          }
-          return;
         }
-        // When already in multi-select mode, long-press opens the quick context menu
         if (!this.isSelected) {
           mutations.addSelected(this.index);
           mutations.setLastSelectedIndex(Number(this.index));
-        }
-        if (!this.disableContextMenu) {
-          mutations.showPrompt({
-            name: "ContextMenu",
-            props: {
-              showCentered: getters.isMobile(),
-              posX: this.touchStartX,
-              posY: this.touchStartY,
-              showLimitedOptions: this.showLimitedOptions,
-            },
-          });
         }
       }, 450);
     },
@@ -1081,89 +1028,57 @@ export default {
   border-style: solid !important;
 }
 
-/* Multi-select checkboxes (only rendered when state.multiple is active) */
+/* Multi-select compact circular checkbox (only rendered when state.multiple is active) */
 .item-select-checkbox {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-right: 0.4em;
-  color: var(--textSecondary);
+  width: 22px;
+  height: 22px;
+  margin-right: 0.45em;
+  border-radius: 50%;
+  border: 1.5px solid var(--textSecondary);
+  background: transparent;
+  color: #fff;
+  box-sizing: border-box;
   z-index: 16;
   pointer-events: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .item-select-checkbox.checked {
-  color: var(--primaryColor);
+  background: var(--primaryColor);
+  border-color: var(--primaryColor);
+  color: #fff;
 }
 
 .item-select-checkbox i {
-  font-size: 1.4em;
+  font-size: 14px !important;
+  font-weight: 700;
+  line-height: 1;
+  margin: 0;
+  padding: 0;
 }
 
 .listing-items.gallery .item-select-checkbox,
 .listing-items.icons .item-select-checkbox {
   position: absolute;
-  top: 0.45em;
-  left: 0.45em;
+  top: 8px;
+  right: 8px;
+  left: auto;
   margin-right: 0;
-  background: rgb(0 0 0 / 55%);
-  border-radius: 50%;
-  width: 28px;
-  height: 28px;
-  color: #fff;
+  width: 22px;
+  height: 22px;
+  background: rgb(0 0 0 / 38%);
+  border: 1.5px solid rgb(255 255 255 / 88%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
 }
 
 .listing-items.gallery .item-select-checkbox.checked,
 .listing-items.icons .item-select-checkbox.checked {
   background: var(--primaryColor);
+  border-color: #fff;
   color: #fff;
-}
-
-/* Three-dots quick action button on mobile */
-.item-more-btn {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--textSecondary);
-  cursor: pointer;
-  padding: 0;
-  z-index: 16;
-}
-
-.item-more-btn:hover {
-  background: var(--hoverOverlay);
-  color: var(--textPrimary);
-}
-
-.item-more-btn i {
-  font-size: 20px;
-}
-
-.item-more-btn--gallery {
-  position: absolute;
-  top: 0.35em;
-  right: 0.35em;
-  width: 32px;
-  height: 32px;
-  background: rgb(0 0 0 / 48%);
-  backdrop-filter: blur(2px);
-  color: #fff;
-}
-
-.item-more-btn--gallery:hover {
-  background: rgb(0 0 0 / 72%);
-  color: #fff;
-}
-
-.listing-items.gallery .listing-item:has(.item-more-btn--gallery) .pin-icon-wrapper {
-  top: 0.45em;
-  right: 2.75em;
 }
 </style>

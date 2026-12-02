@@ -29,6 +29,16 @@
           <i class="material-symbols">{{ allSelected ? 'deselect' : 'select_all' }}</i>
         </button>
         <button
+          v-if="selectedCount > 0"
+          type="button"
+          class="action button"
+          :aria-label="$t('general.info', { suffix: '' })"
+          :title="$t('general.info', { suffix: '' })"
+          @click="openSelectedInfo"
+        >
+          <i class="material-symbols">info</i>
+        </button>
+        <button
           v-if="canDownloadSelected"
           type="button"
           class="action button"
@@ -37,16 +47,6 @@
           @click="downloadSelected"
         >
           <i class="material-symbols">file_download</i>
-        </button>
-        <button
-          v-if="selectedCount > 0"
-          type="button"
-          class="action button"
-          :aria-label="$t('general.actions')"
-          :title="$t('general.actions')"
-          @click="openSelectionContextMenu"
-        >
-          <i class="material-symbols">more_vert</i>
         </button>
       </div>
     </template>
@@ -211,7 +211,10 @@ export default {
       return Boolean(state.isImageLightbox && getters.currentView() === "preview");
     },
     isMultiSelectActive() {
-      return Boolean(state.multiple && this.isListingView);
+      return Boolean(
+        this.isListingView &&
+          (state.multiple || (getters.isMobile() && this.selectedCount > 0)),
+      );
     },
     selectedCount() {
       return state.selected.length;
@@ -399,13 +402,18 @@ export default {
       if (this.selectedCount === 0) return;
       downloadFiles(state.selected);
     },
-    openSelectionContextMenu() {
+    openSelectedInfo() {
       if (this.selectedCount === 0) return;
+      const firstEntry = state.selected[0];
+      const item =
+        typeof firstEntry === "number"
+          ? state.req?.items?.at(firstEntry)
+          : firstEntry;
+      if (!item) return;
+      mutations.closeHovers();
       mutations.showPrompt({
-        name: "ContextMenu",
-        props: {
-          showCentered: getters.isMobile(),
-        },
+        name: "info",
+        props: { item },
       });
     },
     switchView() {
@@ -564,11 +572,15 @@ header {
   }
 
   header :deep(.action.button) {
-    min-width: 40px;
-    min-height: 40px;
+    min-width: 36px;
+    min-height: 36px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+
+  header :deep(.action.button i) {
+    font-size: 20px;
   }
 }
 
@@ -614,10 +626,15 @@ header.multi-select-header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0.35em;
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0.3em;
   border-radius: 50%;
+}
+
+.multi-select-actions .action.button i,
+.multi-select-close i {
+  font-size: 20px;
 }
 
 /* Quick View Switcher (Popover on desktop, Bottom-Sheet on mobile) */

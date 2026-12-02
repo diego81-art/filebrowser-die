@@ -36,11 +36,8 @@ export function useListingContextMenu(
   }
 
   function onContextMenu(event: MouseEvent) {
-    if (
-      getters.isMobile() &&
-      event.target instanceof Element &&
-      event.target.closest(".listing-item")
-    ) {
+    if (getters.isMobile()) {
+      event.preventDefault();
       return;
     }
     if (!canOpen(event.target)) return;
@@ -57,6 +54,7 @@ export function useListingContextMenu(
   }
 
   function openContextForSafari(event: TouchEvent) {
+    if (getters.isMobile()) return;
     cancelContext(); // Clear any previous timeouts
     isSwipe = false; // Reset swipe detection
 

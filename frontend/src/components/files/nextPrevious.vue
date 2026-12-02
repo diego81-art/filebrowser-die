@@ -1121,13 +1121,13 @@ export default {
 /* Mobile styles */
 @media (width <= 768px) {
   .nav-button {
-    width: 44px;
-    height: 44px;
+    width: 38px;
+    height: 38px;
     background: color-mix(in srgb, var(--surfacePrimary) 88%, transparent);
     backdrop-filter: blur(6px);
   }
   .nav-button i.material-symbols {
-    font-size: 24px;
+    font-size: 20px;
   }
   .nav-button.nav-close {
     top: calc(var(--header-height) + 0.75em);

@@ -36,14 +36,20 @@ Personalizzazione di [gtsteffaniak/filebrowser](https://github.com/gtsteffaniak/
 - **`frontend/src/views/files/plyrViewer.vue`**
   - Aggiunto `preload="metadata"` sul tag `<video>` per streaming HTTP Range immediato su browser mobile e ottimizzato il padding/touch-target dei controlli Plyr.
 
-### D. Touch Gestures: Long-Press Multi-Selezione, Checkbox Dinamiche & Menu Tre Puntini
+### D. Touch Gestures: Long-Press Multi-Selezione, Checkbox Compatte & Barra Azioni Pulita
 - **`frontend/src/components/files/ListingItem.vue`**
-  - Su mobile (`getters.isMobile()`), il singolo tap apre subito cartelle, foto e video quando non è attiva la selezione multipla.
-  - **Long-press (450ms)** abilitato su tutti i dispositivi touch (Android e iOS, non solo Safari): attiva `state.multiple = true`, seleziona l'elemento e mostra le **checkbox** su tutti gli elementi.
-  - Quando nessun elemento resta selezionato o si esce dalla modalità multipla, le checkbox scompaiono automaticamente lasciando le icone normali.
-  - Aggiunta icona **tre puntini** (`.item-more-btn` / `more_vert`) sugli elementi su mobile per aprire istantaneamente il menu rapido contestuale (Download / Info / Condividi / Azioni).
+  - Su mobile (`getters.isMobile()`), il singolo tap apre subito cartelle, foto e video (Lightbox `#000000` invariata) quando non è attiva la selezione multipla.
+  - **Rimossi i 3 puntini (`more_vert`) dalle miniature** per mantenere pulite le card in griglia.
+  - **Long-press (450ms)** abilitato su tutti i dispositivi touch (Android e iOS): attiva **esclusivamente** la modalità selezione (`state.multiple = true`) selezionando l'elemento; un ulteriore long-press non apre mai il `ContextMenu` flottante.
+  - **Checkbox circolare compatta (`22×22px`)** posizionata in alto a destra (`top: 8px; right: 8px`) sulle miniature con bordo sottile `1.5px` e spunta bianca `14px` quando selezionata; nascosta quando nessun elemento è selezionato.
+  - Disabilitato il `draggable` nativo su mobile per evitare il ghost image al trascinamento.
 - **`frontend/src/composables/useListingContextMenu.ts`**
-  - Evitata la doppia apertura del menu contestuale su evento nativo `contextmenu` durante il long-press su `.listing-item` su Android.
+  - Disabilitata completamente l'apertura del `ContextMenu` su eventi `contextmenu` / `touchstart` in modalità mobile (mantenendo invariato il click destro su desktop).
+- **`frontend/src/views/bars/Default.vue`**
+  - Quando `selectedCount > 0`, la barra azioni superiore mostra **esclusivamente**: chiusura selezione + contatore, **Seleziona tutto / Deseleziona tutto**, **Info** e **Scarica**.
+  - Ricalibrate le dimensioni dei pulsanti mobile (`36×36px`, icone `20px`) in armonia con `StatusBar.vue`, `Breadcrumbs.vue`, `nextPrevious.vue` e `Preview.vue`.
+- **`frontend/src/views/Layout.vue`** & **`frontend/src/components/files/Icon.vue`**
+  - Disabilitata completamente l'anteprima flottante ingrandita (`PopupPreview` / hover preview) su mobile (`getters.isMobile()`).
 
 ### E. Validità Temporale Link di Condivisione (Ore / Giorni / Permanente)
 - **`frontend/src/components/prompts/Share.vue`**
@@ -102,4 +108,29 @@ Il workflow `.github/workflows/docker-publish.yml` compila e pubblica automatica
 Per scaricare ed eseguire l'immagine direttamente dal NAS UGREEN:
 ```bash
 docker pull ghcr.io/diego81-art/filebrowser-die:latest
+```
+
+---
+
+## 4. Configurazione Produzione su NAS UGREEN DXP2800
+
+- **Accesso SSH (chiave senza password):** `ssh -p 922 Diego_NAS@192.168.178.173`
+- **Directory configurazione e database:** `/volume1/docker/filebrowser-die` (proprietario `1000:100`, contiene `config.yaml`, `database.sqlite`, `docker-compose.yml`)
+- **Container Docker:** `filebrowser-die` (`ghcr.io/diego81-art/filebrowser-die:latest`, utente `1000:100`)
+- **Porta locale NAS:** `8086` (`8086:80`)
+- **Volumi montati:**
+  - `/volume1/docker/filebrowser-die:/home/filebrowser/data`
+  - `/volume1:/srv/Volume1`
+  - `/volume2:/srv/Volume2`
+  - `/volume3:/srv/Volume3`
+- **URL pubblico (via Caddy):** `https://file.dienas.duckdns.org:10443`
+
+### Aggiornamento rapido su NAS
+```bash
+ssh -p 922 Diego_NAS@192.168.178.173 "cd /volume1/docker/filebrowser-die && docker compose pull && docker compose up -d"
+```
+
+### Controllo log in tempo reale
+```bash
+ssh -p 922 Diego_NAS@192.168.178.173 "docker logs -f --tail 50 filebrowser-die"
 ```

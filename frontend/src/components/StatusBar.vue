@@ -308,9 +308,9 @@ input[type="range"] {
 /* Mobile styles */
 @media (width <= 768px) {
   #status-bar {
-    height: 3em;
-    bottom: -3em;
-    font-size: 0.9em;
+    height: 2.6em;
+    bottom: -2.6em;
+    font-size: 0.85em;
     box-shadow: 0 -2px 10px rgb(0 0 0 / 10%);
   }
   #status-bar.active {

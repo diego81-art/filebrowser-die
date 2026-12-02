@@ -416,7 +416,7 @@ function loadImage(url: string): void {
 }
 
 function handleMouseEnter(): void {
-  if (!getters.previewPerms().popup || !props.path || !canViewSource.value) {
+  if (getters.isMobile?.() || !getters.previewPerms().popup || !props.path || !canViewSource.value) {
     return;
   }
   clearPopupHoverTimeout();
