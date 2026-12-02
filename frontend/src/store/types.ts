@@ -137,6 +137,7 @@ export interface ShareInfoObject {
   disableSidebar: boolean;
   isValid: boolean;
   shareType: string;
+  expire?: number;
   hasPassword?: boolean;
   title: string;
   description: string;
@@ -387,7 +388,7 @@ export interface StoreState {
   } | null;
   contextMenuHasItems: boolean;
   deletedItem: boolean;
-  pendingHighlight: { path: string; source?: string } | null;
+  pendingHighlight: { path: string; source?: string; select?: boolean } | null;
   searchResults: {
     kind: "quick" | "advanced";
     key?: string;

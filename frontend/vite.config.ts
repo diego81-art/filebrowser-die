@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import VueI18nPlugin from "@intlify/unplugin-vue-i18n/vite";
 import vue from "@vitejs/plugin-vue";
@@ -23,9 +24,17 @@ const css = {
   },
 };
 
+const versionFile = path.resolve(import.meta.dirname, "../VERSION");
+const appVersion = (
+  process.env.APP_VERSION ||
+  (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, "utf8").trim() : "") ||
+  "1.0.1"
+).replace(/^v/i, "");
+
 const define = {
   __VUE_I18N_LEGACY_API__: JSON.stringify(false),
   __VUE_I18N_FULL_INSTALL__: JSON.stringify(false),
+  __APP_VERSION__: JSON.stringify(appVersion),
 };
 
 const test = {

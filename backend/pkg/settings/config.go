@@ -1015,8 +1015,8 @@ func SetDefaults(generate bool) Settings {
 				ShowTypeColumn:          false,
 				ShowCreationDateColumn:  false,
 				DeleteAfterArchive:      true,
-				ViewMode:                "normal",
-				GallerySize:             3,
+				ViewMode:                "icons",
+				GallerySize:             4,
 				NewFileTemplate:         []string{""},
 			},
 			Preview: UserDefaultsPreview{

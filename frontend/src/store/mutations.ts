@@ -28,7 +28,7 @@ import { state } from "./state.ts";
 
 /** Monotonic id so stale syncMediaSettings responses cannot overwrite newer state. */
 let mediaSettingsSyncGeneration = 0;
-import { rawList, withEntry, withoutEntry } from "@/utils/listing/selection.ts";
+import { rawList, withEntry, withoutEntry, mergeIndexRange } from "@/utils/listing/selection.ts";
 import type {
   DisplayPreference,
   FileListItem,
@@ -244,29 +244,12 @@ export const mutations = {
   setWatchDirChangeAvailable() {
     state.req.hasUpdate = true;
   },
-  setPreviewSource: (value: string) => {
-    if (!value && !state.popupPreviewSourceInfo) {
-      return;
-    }
-    if (value === state.popupPreviewSourceInfo?.url) {
-      return;
-    }
-    if (value) {
-      state.popupPreviewSourceInfo = {
-        ...state.popupPreviewSourceInfo,
-        url: value,
-        size: "xlarge",
-      } as NonNullable<StoreState['popupPreviewSourceInfo']>;
-    } else {
-      state.popupPreviewSourceInfo = null;
-    }
+  setPreviewSource: (_value: string) => {
+    state.popupPreviewSourceInfo = null;
   },
-  /** Sets (or clears with null) the full popup preview info, e.g. when an Icon is hovered. */
-  setPopupPreview: (info: StoreState['popupPreviewSourceInfo']) => {
-    if (!info && !state.popupPreviewSourceInfo) {
-      return;
-    }
-    state.popupPreviewSourceInfo = info;
+  /** Hover popup previews are disabled globally across the application (desktop and mobile). */
+  setPopupPreview: (_info: StoreState['popupPreviewSourceInfo']) => {
+    state.popupPreviewSourceInfo = null;
   },
   updateListing: (value: StoreState['listing']) => {
     if (value === state.listing) {
@@ -695,8 +678,8 @@ export const mutations = {
       // Load stored values or use defaults as fallback
       const isAnonymous = state.user.username === 'anonymous';
       const encoded = !isAnonymous ? url.base64Encode(state.user.username) : '';
-      let viewMode = (!isAnonymous && localStorage.getItem(`ViewMode_${encoded}`)) || state.user.viewMode || 'normal';
-      let gallerySize = (!isAnonymous && Number.parseInt(localStorage.getItem(`GallerySize_${encoded}`) ?? '', 10)) || state.user.gallerySize || 3;
+      let viewMode = (!isAnonymous && localStorage.getItem(`ViewMode_${encoded}`)) || state.user.viewMode || 'icons';
+      let gallerySize = (!isAnonymous && Number.parseInt(localStorage.getItem(`GallerySize_${encoded}`) ?? '', 10)) || state.user.gallerySize || 4;
       gallerySize = Math.min(9, Math.max(1, gallerySize)); // ensure 1–9 since this is the slider min and max size
 
       // Normalize to use the view families too
@@ -869,12 +852,17 @@ export const mutations = {
     if (value) {
       notify.showMultipleSelection();
     } else {
+      state.lastSelectedIndex = null;
       notify.hideMultipleSelection();
     }
   },
   // The selection is a raw array that is replaced, never edited in place (see utils/selection.ts)
   addSelected: (value: number | FileListItem) => {
     state.selected = withEntry(state.selected, value);
+  },
+  /** Merge all indices in [anchorIndex, targetIndex] into the existing selection */
+  addSelectedRange: (anchorIndex: number, targetIndex: number) => {
+    state.selected = mergeIndexRange(state.selected, anchorIndex, targetIndex);
   },
   /** Replace the whole selection in one go */
   setSelected: (values: (number | FileListItem)[]) => {

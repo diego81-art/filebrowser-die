@@ -43,7 +43,10 @@ const showBreadcrumbs = computed(() => getters.showBreadCrumbs());
 const showListingHeader = computed(() => {
   if ((state.route.path || "") === "/tools/advancedSearch") return false;
   if ((state.req?.items?.length ?? 0) <= 0) return false;
-  return getters.currentView() === "listingView";
+  if (getters.currentView() !== "listingView") return false;
+  if (getters.isMobile()) return false;
+  const mode = getters.viewMode();
+  return mode === "list" || mode === "compact";
 });
 
 // Show duplicate finder actions when on that route and there are selected items

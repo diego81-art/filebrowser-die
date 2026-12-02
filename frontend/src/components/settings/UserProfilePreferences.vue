@@ -363,12 +363,6 @@
             :description="$t('profileSettings.previewDescription', { filetype: $t('general.models') })"
           />
           <ProfilePreferenceToggle
-            field="popup"
-            section="preview"
-            :name="$t('profileSettings.popupPreview')"
-            :description="$t('profileSettings.popupPreviewDescription')"
-          />
-          <ProfilePreferenceToggle
             v-if="motionPreviewVisible"
             field="motionVideoPreview"
             section="preview"

@@ -92,6 +92,7 @@ import { state, getters, mutations } from "@/store/index.ts";
 import { getObjectProperty } from '@/utils/object.js';
 import { settings } from "@/utils/constants.ts";
 import { router } from "@/router/index.ts";
+import { goToItem } from "@/utils/url.js";
 import { collapseEnter, collapseLeave } from "@/utils/transitions.ts";
 
 export default {
@@ -157,7 +158,18 @@ export default {
       return this.visibleSections(setting).length > 0;
     },
     closeSettings() {
-      router.go(-1);
+      mutations.closeHovers();
+      if (state.previousHistoryItem?.name) {
+        const prev = state.previousHistoryItem;
+        mutations.setPreviousHistoryItem(null);
+        goToItem(prev.source, prev.path, prev, false, prev.isShare);
+        return;
+      }
+      if (state.shareInfo?.hash && state.req?.source === state.shareInfo.hash) {
+        goToItem(state.shareInfo.hash, state.req.path, {}, false, true);
+        return;
+      }
+      void router.push({ path: "/files" });
     },
     shouldShow(setting) {
       const perm = setting?.permissions || {};
@@ -169,7 +181,7 @@ export default {
     setView(view) {
       mutations.closeHovers();
       mutations.closeTopPrompt();
-      void router.push({ path: "/settings", hash: `#${view}` }, () => {});
+      void router.replace({ path: "/settings", hash: `#${view}` }, () => {});
     },
     settingLabel(setting) {
       switch (setting.id) {

@@ -163,6 +163,9 @@ export default {
       if (!getters.isLoggedIn()) {
         return;
       }
+      if (getters.isSettings()) {
+        return;
+      }
       if (!this.isStickySidebar && !state.shareInfo?.singleFileShare) {
         mutations.closeSidebar();
       }
@@ -211,6 +214,9 @@ export default {
       });
       this.$router.push({ path: path, hash: hash });
       mutations.closeTopPrompt();
+      if (path === "/settings") {
+        mutations.setSidebarVisible(true);
+      }
     },
     navigateToLogin() {
       this.$router.push({ path: "/login", query: { redirect: this.$route.path } });

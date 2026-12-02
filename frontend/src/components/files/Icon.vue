@@ -1,6 +1,10 @@
 <template>
   <!-- Unified preview container for all types -->
-  <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
+  <span
+    v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview"
+    ref="tileEl"
+    class="image-preview"
+  >
     <!-- Overlay icons (folder/animation/video play) -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
     <i v-else-if="hasPreviewImage && !isFile" class="material-symbols overlay-icon">folder</i>
@@ -29,25 +33,24 @@
       @load-error="handleTextPreviewError" />
   </span>
   <!-- Regular material icon (no preview) -->
-  <span v-else ref="tileEl" class="image-preview" @mouseenter="hasTextPreview && handleMouseEnter()" @mouseleave="hasTextPreview && handleMouseLeave()">
+  <span
+    v-else
+    ref="tileEl"
+    class="image-preview"
+  >
     <i :class="[classes, { active: active, clickable: clickable }]"> {{ materialSymbol }} </i>
     <i v-if="isShared" class="material-symbols overlay-icon">group</i>
-    <!-- Text file with a popup preview, but the tile is too small to render it inline -->
-    <i
-      v-if="textPreviewHintVisible"
-      class="material-symbols overlay-icon overlay-icon--preview-hint"
-      :class="{ 'overlay-icon--preview-hint-shared': isShared }"
-      aria-hidden="true"
-    >saved_search</i>
+    <span v-if="isVideo && isFile" class="video-play-badge" aria-hidden="true">
+      <i class="material-symbols">play_arrow</i>
+    </span>
   </span>
 </template>
 
 <script setup lang="ts">
 import { computed, inject, onBeforeUnmount, onMounted, ref, unref, useTemplateRef, watch, type Ref } from "vue";
-import { fetchPreviewImage } from "@/api/resources.js";
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
 import { getTypeInfo } from "@/utils/mimetype.js";
-import { getters, mutations, state } from "@/store/index.ts";
+import { getters, state } from "@/store/index.ts";
 import {
   acquireThumbnailBlob,
   getThumbnailBlobKey,
@@ -94,8 +97,6 @@ const props = withDefaults(
   },
 );
 
-const POPUP_PREVIEW_HOVER_DELAY_MS = 250;
-
 type ImageState = "loading" | "loaded" | "error";
 
 // a shallowRef from ListingItem, so a visibility change re-renders only the Icon
@@ -104,7 +105,7 @@ const injectedInView = inject<Ref<boolean> | null>("inView", null);
 const ThreeJs = createAsyncComponent(() => import("@/views/files/ThreeJs.vue"));
 const TextPreview = createAsyncComponent(() => import("@/components/files/TextPreview.vue"));
 
-const showLargeIcon = computed(() => getters.viewMode() === "gallery");
+const showLargeIcon = computed(() => getters.viewMode() === "gallery" || getters.viewMode() === "icons");
 
 function buildImageTargetSrc(thumbnailUrl: string): string {
   if (!thumbnailUrl) {
@@ -121,10 +122,7 @@ const textPreviewError = ref(false); // track if text preview failed, falls back
 const everInView = ref<boolean>(unref(injectedInView) ?? props.inView);
 
 // non-reactive on purpose cuz never read by template
-let previewTimeouts: ReturnType<typeof setTimeout>[] = [];
-let popupHoverTimeoutId: ReturnType<typeof setTimeout> | null = null;
 let previewAbortController: AbortController | null = null;
-let preloadAbortControllers: AbortController[] = [];
 let loadPaused = false;
 let blobKey: string | null = null;
 
@@ -199,9 +197,13 @@ const previewAllowed = computed(() => {
 const hasPreviewImage = computed(() => previewAllowed.value && imageState.value !== "error");
 const imageDisplaySrc = computed(() => (imageState.value === "loaded" ? imageBlobUrl.value : null));
 
-const popupPreviewUrl = computed(() => (props.thumbnailUrl ? `${props.thumbnailUrl}&size=xlarge` : ""));
-
-const isVideo = computed(() => typeInfo.value.simpleType === "video");
+const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".flv", ".wmv"]);
+const isVideo = computed(() => {
+  if (typeInfo.value.simpleType === "video") return true;
+  const dot = props.filename.lastIndexOf(".");
+  if (dot === -1) return false;
+  return VIDEO_EXTENSIONS.has(props.filename.slice(dot).toLowerCase());
+});
 
 const hasMotion = computed(() => {
   const perms = getters.previewPerms();
@@ -211,11 +213,6 @@ const hasMotion = computed(() => {
       perms.motionVideoPreview,
   );
 });
-
-/** True when this is a folder with preview and we can cycle through folder images (motion preview). */
-const hasFolderMotion = computed(
-  () => props.mimetype === "directory" && getters.previewPerms().folder && props.hasPreview,
-);
 
 const shouldUse3DPreview = computed(() => {
   // Check if we should use 3D preview instead of regular icon
@@ -275,11 +272,6 @@ const hasTextPreview = computed(() => {
 
 const shouldUseTextPreview = computed(() => hasTextPreview.value && tileWideEnough.value);
 
-/** Show the popup-preview badge on tiles too small for the inline text preview. */
-const textPreviewHintVisible = computed(
-  () => hasTextPreview.value && !shouldUseTextPreview.value && !hasPreviewImage.value && getters.previewPerms().popup,
-);
-
 function handleTextPreviewError(): void {
   textPreviewError.value = true;
 }
@@ -315,25 +307,7 @@ function handle3DError(): void {
   threeJsError.value = true;
 }
 
-function clearPopupHoverTimeout(): void {
-  if (popupHoverTimeoutId !== null) {
-    clearTimeout(popupHoverTimeoutId);
-    popupHoverTimeoutId = null;
-  }
-}
-
-function cancelPreloadRequests(): void {
-  clearPopupHoverTimeout();
-  for (const timeoutId of previewTimeouts) clearTimeout(timeoutId);
-  previewTimeouts = [];
-  for (const controller of preloadAbortControllers) {
-    controller.abort();
-  }
-  preloadAbortControllers = [];
-}
-
 function cancelActivePreviews(): void {
-  cancelPreloadRequests();
   if (previewAbortController) {
     previewAbortController.abort();
     previewAbortController = null;
@@ -415,114 +389,6 @@ function loadImage(url: string): void {
     });
 }
 
-function handleMouseEnter(): void {
-  if (getters.isMobile?.() || !getters.previewPerms().popup || !props.path || !canViewSource.value) {
-    return;
-  }
-  clearPopupHoverTimeout();
-  popupHoverTimeoutId = setTimeout(() => {
-    popupHoverTimeoutId = null;
-    showPopupPreview();
-  }, POPUP_PREVIEW_HOVER_DELAY_MS);
-}
-
-function showPopupPreview(): void {
-  const path = props.path;
-  if (!path) {
-    return;
-  }
-  const source = (getters.isShare() ? state.shareInfo?.hash : props.source || state.req?.source) ?? "";
-  const modified = props.modified || state.req?.modified;
-
-  // Text-like file: popup shows the same text preview tile at a larger fixed size.
-  // Uses hasTextPreview, not shouldUseTextPreview, so small tiles still get a popup.
-  if (hasTextPreview.value) {
-    mutations.setPopupPreview({
-      type: "text",
-      source,
-      path,
-      textUrl: props.textPreviewUrl,
-      modified,
-    });
-    return;
-  }
-
-  // 3D model: show ThreeJs in popup
-  if (shouldUse3DPreview.value) {
-    mutations.setPopupPreview({
-      type: "3d",
-      source,
-      path,
-      fbdata: {
-        name: props.filename,
-        path,
-        source,
-        size: props.size ?? undefined,
-        type: props.mimetype,
-        viewToken: props.viewToken,
-        parentDirItems: parentDirItemsForPreview.value,
-      },
-    });
-    return;
-  }
-
-  // Image (and other preview types): popup always uses xlarge preview
-  const imageUrl = popupPreviewUrl.value;
-  if (imageState.value === "loaded") {
-    mutations.setPopupPreview({ source, path, size: "xlarge", url: imageUrl, modified });
-  }
-  // Motion preview: video (atPercentage) or folder (cycle next previewable image)
-  const useVideoMotion = getters.previewPerms().motionVideoPreview && hasMotion.value;
-  const useFolderMotion = getters.previewPerms().popup && hasFolderMotion.value;
-  if (!useVideoMotion && !useFolderMotion) {
-    return;
-  }
-
-  const sequence = [
-    imageUrl,
-    `${imageUrl}&atPercentage=25`,
-    `${imageUrl}&atPercentage=50`,
-    `${imageUrl}&atPercentage=75`,
-  ];
-  let index = 0;
-
-  const updateThumbnail = () => {
-    if (!state.popupPreviewSourceInfo || state.popupPreviewSourceInfo.path !== props.path) {
-      for (const timeoutId of previewTimeouts) clearTimeout(timeoutId);
-      previewTimeouts = [];
-      return;
-    }
-    // Set the thumbnail or popup preview
-    if (getters.previewPerms().popup) {
-      mutations.setPreviewSource(sequence[index] ?? "");
-    }
-    // Preload the next frame (cancellable fetch warms HTTP cache)
-    const nextIndex = (index + 1) % sequence.length;
-    const frameUrl = sequence.at(nextIndex);
-    if (!frameUrl) return;
-    const preloadController = new AbortController();
-    preloadAbortControllers.push(preloadController);
-    fetchPreviewImage(frameUrl, preloadController.signal)
-      .then((blobUrl) => {
-        URL.revokeObjectURL(blobUrl);
-      })
-      .catch(() => {});
-
-    // Schedule next update
-    index = nextIndex;
-    const timeoutId = setTimeout(updateThumbnail, 750);
-    previewTimeouts.push(timeoutId);
-  };
-  updateThumbnail();
-}
-
-function handleMouseLeave(): void {
-  clearPopupHoverTimeout();
-  cancelPreloadRequests();
-  mutations.setPreviewSource("");
-  updateImageTargetSrc();
-}
-
 function updateImageTargetSrc(): void {
   // If we need large thumbnails and have a thumbnail URL, append &size=large
   // Otherwise use the URL as-is (defaults to small)
@@ -579,9 +445,6 @@ onBeforeUnmount(() => {
   tileResizeObserver?.disconnect();
   tileResizeObserver = null;
   cancelActivePreviews();
-  if (props.path && state.popupPreviewSourceInfo?.path === props.path) {
-    mutations.setPopupPreview(null);
-  }
 });
 </script>
 
@@ -763,6 +626,11 @@ onBeforeUnmount(() => {
   border-radius: 0;
 }
 
+.list .image-preview,
+.compact .image-preview {
+  border-radius: 2px;
+}
+
 /* Universal icon styling - uses --icon-font-size variable */
 .image-preview i {
   padding: 0.1em;
@@ -802,27 +670,29 @@ onBeforeUnmount(() => {
   display: block;
 }
 
-/* Video play badge on thumbnail previews */
+/* Video play badge in bottom-right corner on thumbnails & icons */
 .image-preview .video-play-badge {
   position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 26px;
-  height: 26px;
+  top: auto;
+  left: auto;
+  right: 3px;
+  bottom: 3px;
+  width: 18px;
+  height: 18px;
   border-radius: 50%;
-  background: rgb(0 0 0 / 60%);
+  background: rgb(0 0 0 / 68%);
   backdrop-filter: blur(2px);
-  border: 1.5px solid rgb(255 255 255 / 88%);
+  border: 1px solid rgb(255 255 255 / 88%);
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
   z-index: 2;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 45%);
 }
 
 .image-preview .video-play-badge i.material-symbols {
-  font-size: 18px !important;
+  font-size: 13px !important;
   padding: 0;
   margin: 0;
   color: #fff;
@@ -831,12 +701,29 @@ onBeforeUnmount(() => {
   font-variation-settings: 'FILL' 1;
 }
 
-.gallery .image-preview .video-play-badge {
-  width: 40px;
-  height: 40px;
+.list .image-preview .video-play-badge,
+.compact .image-preview .video-play-badge {
+  right: 2px;
+  bottom: 2px;
+  width: 14px;
+  height: 14px;
 }
 
-.gallery .image-preview .video-play-badge i.material-symbols {
-  font-size: 26px !important;
+.list .image-preview .video-play-badge i.material-symbols,
+.compact .image-preview .video-play-badge i.material-symbols {
+  font-size: 10px !important;
+}
+
+.gallery .image-preview .video-play-badge,
+.icons .image-preview .video-play-badge {
+  right: 6px;
+  bottom: 6px;
+  width: 24px;
+  height: 24px;
+}
+
+.gallery .image-preview .video-play-badge i.material-symbols,
+.icons .image-preview .video-play-badge i.material-symbols {
+  font-size: 16px !important;
 }
 </style>

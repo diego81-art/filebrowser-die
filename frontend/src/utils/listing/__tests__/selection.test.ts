@@ -1,6 +1,6 @@
 import { computed, isReactive, nextTick, reactive, toRaw } from "vue";
 import { describe, expect, it } from "vitest";
-import { withEntry, withoutEntry } from "../selection.ts";
+import { withEntry, withoutEntry, mergeIndexRange } from "../selection.ts";
 
 describe("withoutEntry", () => {
   it("removes one entry and keeps the order of the others", () => {
@@ -78,5 +78,27 @@ describe("withEntry", () => {
     await nextTick();
     expect(isReactive(state.selected)).toBe(false);
     expect(currentCount()).toBe(1);
+  });
+});
+
+describe("mergeIndexRange", () => {
+  it("selects a forward range from anchor to target", () => {
+    expect(mergeIndexRange([2], 2, 5)).toEqual([2, 3, 4, 5]);
+  });
+
+  it("selects a backward range from anchor to target", () => {
+    expect(mergeIndexRange([8], 8, 5)).toEqual([8, 5, 6, 7]);
+  });
+
+  it("merges multiple disjoint ranges without deselecting prior blocks or duplicating indices", () => {
+    const firstBlock = mergeIndexRange([1], 1, 3); // [1, 2, 3]
+    const withNewAnchor = withEntry(firstBlock, 7); // tap item 7 -> [1, 2, 3, 7]
+    const secondBlock = mergeIndexRange(withNewAnchor, 7, 9); // long-press 9 -> [1, 2, 3, 7, 8, 9]
+    expect(secondBlock).toEqual([1, 2, 3, 7, 8, 9]);
+
+    // Overlapping backward range from 9 back to 2 does not duplicate already-selected items
+    const overlapped = mergeIndexRange(secondBlock, 9, 2);
+    expect(overlapped).toEqual([1, 2, 3, 7, 8, 9, 4, 5, 6]);
+    expect(isReactive(overlapped)).toBe(false);
   });
 });

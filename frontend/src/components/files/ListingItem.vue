@@ -59,7 +59,7 @@
       >file_download</button>
     </div>
 
-    <div class="text">
+    <div v-if="!hideGalleryText" class="text">
       <!-- For list/compact pin inside .name (inline), or if inlinePin is true (like on FileList) -->
       <p v-if="isListMode || inlinePin" class="name">
         <span :title="nameTitle">{{ displayName }}</span>
@@ -146,7 +146,7 @@ function hasCachedThumbnail(item) {
   }
   const source = getters.isShare() ? state.shareInfo?.hash : (item.source || state.req?.source);
   const modified = item.modified || state.req?.modified || "";
-  const size = viewModeValue.value === "gallery" ? "large" : "small";
+  const size = (viewModeValue.value === "gallery" || viewModeValue.value === "icons") ? "large" : "small";
   return hasCachedThumbnailBlob(source, item.path, modified, size);
 }
 
@@ -312,7 +312,10 @@ export default {
         : formatTimestamp(this.created, state.user?.locale, { seconds: false });
     },
     galleryView() {
-      return viewModeValue.value === "gallery";
+      return viewModeValue.value === "gallery" || viewModeValue.value === "icons";
+    },
+    hideGalleryText() {
+      return this.galleryView && (viewModeValue.value === "icons" || (state.user?.gallerySize ?? 5) <= 4);
     },
     quickDownloadEnabled() {
       return quickDownloadValue.value;
@@ -823,17 +826,33 @@ export default {
           this.suppressTimer = null;
         }, 700);
         try {
-          navigator.vibrate?.(18);
+          navigator.vibrate?.(25);
         } catch { /* ignore */ }
 
-        // Long-press exclusively activates selection mode and selects the item (never opens ContextMenu)
+        const currentIndex = Number(this.index);
+        if (Number.isNaN(currentIndex)) return;
+
+        const inSelectionMode = state.multiple || state.selected.length > 0;
+        if (!inSelectionMode) {
+          // Outside selection mode: activate selection, select A, and set anchorIndex = index(A)
+          mutations.setMultiple(true);
+          if (!this.isSelected) {
+            mutations.addSelected(currentIndex);
+          }
+          mutations.setLastSelectedIndex(currentIndex);
+          return;
+        }
+
+        // Already in selection mode: select range [anchorIndex, currentIndex], merging with prior blocks
         if (!state.multiple) {
           mutations.setMultiple(true);
         }
-        if (!this.isSelected) {
-          mutations.addSelected(this.index);
-          mutations.setLastSelectedIndex(Number(this.index));
+        let anchor = state.lastSelectedIndex;
+        if (anchor === null || Number.isNaN(anchor)) {
+          anchor = state.selected.find((entry) => typeof entry === "number") ?? currentIndex;
         }
+        mutations.addSelectedRange(anchor, currentIndex);
+        mutations.setLastSelectedIndex(currentIndex);
       }, 450);
     },
     /** @param {MouseEvent} event */
@@ -849,6 +868,9 @@ export default {
         event.preventDefault();
         if (this.quickNav) {
           this.open();
+          if (this.updateGlobalState) {
+            return;
+          }
         }
       }
 
@@ -863,8 +885,11 @@ export default {
         this.touches = 0;
       }, 500);
       this.touches++;
-      if (this.touches > 1) {
+      if (this.touches > 1 && !state.multiple) {
         this.open();
+        if (this.updateGlobalState) {
+          return;
+        }
       }
 
       if (this.updateGlobalState) {
@@ -892,12 +917,11 @@ export default {
             mutations.setLastSelectedIndex(this.index);
             return;
           }
-          // In multiple selection mode, clicking an already selected item should deselect it
+          // In multiple selection mode, clicking an already selected item removes only that item
           if (state.multiple) {
             mutations.removeSelected(this.index);
-            mutations.setLastSelectedIndex(this.index);
             if (state.selected.length === 0) {
-              mutations.setMultiple(false);
+              mutations.resetSelected();
             }
             return;
           }
@@ -927,8 +951,8 @@ export default {
         ) {
           mutations.resetSelected();
         }
-        mutations.addSelected(this.index);
-        mutations.setLastSelectedIndex(this.index);
+        mutations.addSelected(Number(this.index));
+        mutations.setLastSelectedIndex(Number(this.index));
       } else {
         // Local selection handling - emit events instead of updating global state
         if (event.shiftKey) {
@@ -973,6 +997,7 @@ export default {
           state.pendingHighlight = {
             path: `${state.req.path.replace(/\/+$/, "")}/${currentItem.name}`,
             source: state.req.source,
+            select: currentItem.type === "directory",
           };
         }
       }
@@ -1045,6 +1070,11 @@ export default {
   z-index: 16;
   pointer-events: none;
   transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.listing-items.list .item-select-checkbox,
+.listing-items.compact .item-select-checkbox {
+  margin-left: 0.45em;
 }
 
 .item-select-checkbox.checked {

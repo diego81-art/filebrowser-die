@@ -62,4 +62,13 @@ describe("selectAndScrollToIndex", () => {
     expect(selectAndScrollToIndex(9)).toBe(false);
     expect(mutations.addSelected).not.toHaveBeenCalled();
   });
+
+  it("scrolls without selecting when select is false", () => {
+    const scrollToIndex = vi.fn(() => true);
+    unregister = registerVirtualListing(handle(scrollToIndex));
+    expect(selectAndScrollToIndex(1, false, false)).toBe(true);
+    expect(mutations.resetSelected).not.toHaveBeenCalled();
+    expect(mutations.addSelected).not.toHaveBeenCalled();
+    expect(scrollToIndex).toHaveBeenCalledWith(1, { behavior: "instant", block: "center" });
+  });
 });

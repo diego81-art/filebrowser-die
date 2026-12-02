@@ -16,12 +16,9 @@
         class="material-symbols"
       >close</i>
     </div>
-    <div v-if="showPwaInstall" class="button release-banner">
-      <a @click="installPwa">{{ $t("pwa.install") }}</a>
-      <i @click="dismissPwaInstall" role="button" tabindex="0" aria-label="close-banner" class="material-symbols">close</i>
-    </div>
     <SidebarSettings v-if="isSettings"></SidebarSettings>
     <SidebarGeneral v-if="!isSettings"></SidebarGeneral>
+    <SidebarFolderInfo v-if="!isSettings"></SidebarFolderInfo>
     <div class="buffer"></div>
     <div v-if="!isSettings" class="credits">
       <span v-for="item in externalLinks" :key="item.title">
@@ -39,6 +36,7 @@
       <span v-if="name !== ''">
         <h4 style="margin: 0">{{ name }}</h4>
       </span>
+      <span class="app-version-badge">Die v{{ appVersion }}</span>
     </div>
     <!-- Resize Handle -->
     <div v-if="active && !isMobile" class="sidebar-resizer" @mousedown="startResize" @touchstart="startResize" >
@@ -53,15 +51,16 @@
 <script>
 import { globalVars } from "@/utils/constants.ts";
 import { getters, mutations, state } from "@/store/index.ts";
-import { installAvailable, promptInstall } from "@/utils/pwaInstall.js";
 import SidebarGeneral from "./General.vue";
 import SidebarSettings from "./Settings.vue";
+import SidebarFolderInfo from "./FolderInfo.vue";
 
 export default {
   name: "sidebar",
   components: {
     SidebarGeneral,
     SidebarSettings,
+    SidebarFolderInfo,
   },
   data() {
     return {
@@ -71,7 +70,6 @@ export default {
       resizePendingWidth: 0,
       resizeFrame: 0,
       previousSidebarSize: null, // Remember the previous width when switching from desktop to mobile.
-      pwaInstallDismissed: localStorage.getItem("pwaInstallDismissed") === "true",
     };
   },
   mounted() {
@@ -110,6 +108,7 @@ export default {
   computed: {
     externalLinks: () => globalVars.externalLinks,
     name: () => globalVars.name,
+    appVersion: () => (typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.1"),
     releaseUrl: () => globalVars.updateAvailable,
     isSettings: () => getters.isSettings(),
     isMobile: () => getters.isMobile(),
@@ -124,9 +123,6 @@ export default {
         state.seenUpdate !== globalVars.updateAvailable &&
         !state.user.disableUpdateNotifications
       );
-    },
-    showPwaInstall() {
-      return installAvailable.value && !this.pwaInstallDismissed && !this.isSettings && !globalVars.disablePWAInstall;
     },
   },
   methods: {
@@ -207,16 +203,6 @@ export default {
     },
     setSeenUpdate() {
       mutations.setSeenUpdate(globalVars.updateAvailable);
-    },
-    async installPwa() {
-      const accepted = await promptInstall();
-      if (accepted) {
-        this.dismissPwaInstall();
-      }
-    },
-    dismissPwaInstall() {
-      this.pwaInstallDismissed = true;
-      localStorage.setItem("pwaInstallDismissed", "true");
     },
   },
 };
@@ -351,11 +337,18 @@ body.sidebar-resizing .resizer-handle,
   width: 0.3em;
 }
 
+.app-version-badge {
+  font-size: 0.72em;
+  opacity: 0.6;
+  letter-spacing: 0.02em;
+}
+
 @media (width <= 768px) {
   #sidebar {
     max-width: min(85dvw, calc(100dvw - 3rem));
     height: calc(100dvh - var(--header-height));
     padding-bottom: calc(1em + var(--safe-area-bottom));
+    overflow-y: auto;
   }
 }
 </style>

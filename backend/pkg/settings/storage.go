@@ -42,7 +42,7 @@ func (s *Storage) Save(set *Settings) error {
 	}
 
 	if set.UserDefaults.Listing.ViewMode == "" {
-		set.UserDefaults.Listing.ViewMode = "normal"
+		set.UserDefaults.Listing.ViewMode = "icons"
 	}
 
 	err := s.back.Save(set)

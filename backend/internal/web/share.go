@@ -720,12 +720,14 @@ func shareInfoHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 	}
 	resp := struct {
 		share.FrontendShareInfo
+		Expire              int64                       `json:"expire"`
 		QuotaLimitBytes     int64                       `json:"quotaLimitBytes,omitempty"`
 		QuotaUsedBytes      int64                       `json:"quotaUsedBytes,omitempty"`
 		QuotaAvailableBytes int64                       `json:"quotaAvailableBytes,omitempty"`
 		FolderQuotas        []publicFolderQuotaSnapshot `json:"folderQuotas,omitempty"`
 	}{
 		FrontendShareInfo: frontendShareInfo,
+		Expire:            shareInfo.Expire,
 		QuotaLimitBytes:   shareInfo.QuotaLimitBytes,
 	}
 	if shareInfo.QuotaLimitBytes > 0 {

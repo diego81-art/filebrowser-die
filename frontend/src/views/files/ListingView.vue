@@ -207,13 +207,21 @@ const containerStyles = computed(() => {
   const isEmpty = numDirs.value + numFiles.value + numPinned.value === 0;
   const isRootPath = state.req.path === "/" || !state.req.path;
   const hasBreadcrumbs = !isRootPath || (getters.isShare() && state.req?.type === "directory");
+  const mode = listingViewMode.value;
+  const hasListingHeader = !isEmpty && !getters.isMobile() && (mode === "list" || mode === "compact");
   if (isEmpty) {
-    return { "padding-top": hasBreadcrumbs ? "7.2em" : "4.1em" }; // Empty
-  } else if (!hasBreadcrumbs) {
-    return { "padding-top": "4.29em" }; // Root without breadcrumbs
-  } else {
-    return { "padding-top": "7.51em" }; // Breadcrumbs + listing header
+    return { "padding-top": hasBreadcrumbs ? "4.1em" : "0.75em" };
   }
+  if (hasBreadcrumbs && hasListingHeader) {
+    return { "padding-top": "7.51em" };
+  }
+  if (hasBreadcrumbs) {
+    return { "padding-top": "4.1em" };
+  }
+  if (hasListingHeader) {
+    return { "padding-top": "4.29em" };
+  }
+  return { "padding-top": "0.5em" };
 });
 const isListingView = () => getters.currentView() === "listingView";
 
@@ -616,8 +624,8 @@ async function handleDrop(event: Event) {
   font-size: 1rem;
 }
 
-.listing-items:not(.list, .compact) .folder-items a {
-  border-width: var(--borderWidth);
+.listing-items:is(.gallery, .icons) .folder-items a {
+  border-width: 1px;
   border-style: solid;
 }
 

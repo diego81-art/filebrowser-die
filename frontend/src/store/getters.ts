@@ -135,7 +135,7 @@ export const getters = {
   },
   viewMode: () => {
     if (!state.user || state.user?.username === "") {
-      return "normal";
+      return "icons";
     }
     const isShare = getters.isShare();
     const displayPref = getters.displayPreference();
@@ -152,7 +152,7 @@ export const getters = {
       return state.shareInfo.viewMode;
     }
     // Priority 4: Use user's default viewMode
-    return state.user?.viewMode || "normal";
+    return state.user?.viewMode || "icons";
   },
   sorting: () => {
     const sorting = getters.displayPreference()?.sorting || state.user?.sorting || { by: "name", asc: true };
@@ -623,10 +623,10 @@ export const getters = {
         by: "name",
         asc: true
       },
-      viewMode: "normal",
+      viewMode: "icons",
       singleClick: globalVars.singleClick === true,
       quickDownload: false,
-      gallerySize: 5,
+      gallerySize: 4,
       permissions: {
         share: false,
         modify: false,

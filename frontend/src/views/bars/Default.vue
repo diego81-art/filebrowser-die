@@ -48,6 +48,67 @@
         >
           <i class="material-symbols">file_download</i>
         </button>
+        <template v-if="!isMobile && selectedCount > 0">
+          <button
+            v-if="canShareSelected"
+            type="button"
+            class="action button"
+            :aria-label="$t('general.share')"
+            :title="$t('general.share')"
+            @click="shareSelected"
+          >
+            <i class="material-symbols">share</i>
+          </button>
+          <button
+            v-if="canRenameSelected"
+            type="button"
+            class="action button"
+            :aria-label="$t('general.rename')"
+            :title="$t('general.rename')"
+            @click="renameSelected"
+          >
+            <i class="material-symbols">edit</i>
+          </button>
+          <button
+            v-if="canCopyOrMoveSelected"
+            type="button"
+            class="action button"
+            :aria-label="$t('buttons.copyFile')"
+            :title="$t('buttons.copyFile')"
+            @click="copySelected"
+          >
+            <i class="material-symbols">file_copy</i>
+          </button>
+          <button
+            v-if="canCopyOrMoveSelected"
+            type="button"
+            class="action button"
+            :aria-label="$t('buttons.moveFile')"
+            :title="$t('buttons.moveFile')"
+            @click="moveSelected"
+          >
+            <i class="material-symbols">forward</i>
+          </button>
+          <button
+            v-if="canDeleteSelected"
+            type="button"
+            class="action button"
+            :aria-label="$t('general.delete')"
+            :title="$t('general.delete')"
+            @click="deleteSelected"
+          >
+            <i class="material-symbols">delete</i>
+          </button>
+          <button
+            type="button"
+            class="action button"
+            :aria-label="$t('general.actions')"
+            :title="$t('general.actions')"
+            @click="openSelectedContextMenu"
+          >
+            <i class="material-symbols">more_vert</i>
+          </button>
+        </template>
       </div>
     </template>
     <template v-else>
@@ -173,6 +234,7 @@ export default {
     return {
       viewModes: ["list", "normal", "icons"],
       showViewMenu: false,
+      lastNonListGallerySize: null,
     };
   },
   watch: {
@@ -213,7 +275,7 @@ export default {
     isMultiSelectActive() {
       return Boolean(
         this.isListingView &&
-          (state.multiple || (getters.isMobile() && this.selectedCount > 0)),
+          (state.multiple || this.selectedCount > 0),
       );
     },
     selectedCount() {
@@ -223,8 +285,27 @@ export default {
       const total = state.req?.items?.length ?? 0;
       return total > 0 && this.selectedCount >= total;
     },
+    isMobile() {
+      return getters.isMobile();
+    },
     canDownloadSelected() {
       return this.selectedCount > 0 && Boolean(getters.sourcePermissions().download);
+    },
+    canShareSelected() {
+      return (
+        this.selectedCount === 1 &&
+        !getters.isShare() &&
+        Boolean(getters.globalPermissions().share)
+      );
+    },
+    canRenameSelected() {
+      return this.selectedCount === 1 && Boolean(getters.sourcePermissions().modify);
+    },
+    canCopyOrMoveSelected() {
+      return this.selectedCount > 0 && Boolean(getters.sourcePermissions().modify);
+    },
+    canDeleteSelected() {
+      return this.selectedCount > 0 && Boolean(getters.sourcePermissions().delete);
     },
     gallerySizeValue() {
       return state.user?.gallerySize ?? 5;
@@ -358,8 +439,31 @@ export default {
       this.showViewMenu = !this.showViewMenu;
     },
     selectViewFamily(baseMode) {
+      this.applyViewFamily(baseMode);
+    },
+    applyViewFamily(baseMode) {
+      const currentFamily = this.currentViewFamily;
+      const currentSize = state.user?.gallerySize ?? 5;
+      let nextSize = null;
+      if (baseMode === "list" && currentFamily !== "list" && currentSize > 2) {
+        this.lastNonListGallerySize = currentSize;
+        nextSize = 2;
+      } else if (baseMode !== "list" && currentFamily === "list" && currentSize <= 2) {
+        nextSize = this.lastNonListGallerySize && this.lastNonListGallerySize > 2
+          ? this.lastNonListGallerySize
+          : 5;
+      }
+      if (nextSize !== null) {
+        mutations.setGallerySize(nextSize);
+      }
       const newViewMode = this.resolveViewModeForFamily(baseMode);
-      this.applyViewModeChoice(newViewMode);
+      mutations.updateDisplayPreferences({ viewMode: newViewMode });
+      if (getters.isShare()) {
+        mutations.setShareViewMode(newViewMode);
+      } else {
+        const userPatch = nextSize !== null ? { viewMode: newViewMode, gallerySize: nextSize } : { viewMode: newViewMode };
+        void mutations.updateCurrentUser(userPatch);
+      }
     },
     applyViewModeChoice(newViewMode) {
       mutations.updateDisplayPreferences({ viewMode: newViewMode });
@@ -404,16 +508,55 @@ export default {
     },
     openSelectedInfo() {
       if (this.selectedCount === 0) return;
-      const firstEntry = state.selected[0];
-      const item =
-        typeof firstEntry === "number"
-          ? state.req?.items?.at(firstEntry)
-          : firstEntry;
+      const item = this.getSelectedItems()[0];
       if (!item) return;
       mutations.closeHovers();
       mutations.showPrompt({
         name: "info",
         props: { item },
+      });
+    },
+    getSelectedItems() {
+      const items = Array.isArray(state.req?.items) ? state.req.items : [];
+      return state.selected
+        .map((entry) => (typeof entry === "number" ? items.at(entry) : entry))
+        .filter(Boolean);
+    },
+    shareSelected() {
+      const item = this.getSelectedItems()[0];
+      if (!item) return;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "share", props: { item } });
+    },
+    renameSelected() {
+      const item = this.getSelectedItems()[0];
+      if (!item) return;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "rename", props: { item, parentItems: state.req?.items || [] } });
+    },
+    copySelected() {
+      const items = this.getSelectedItems();
+      if (items.length === 0) return;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "move", props: { items, operation: "copy" } });
+    },
+    moveSelected() {
+      const items = this.getSelectedItems();
+      if (items.length === 0) return;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "move", props: { items, operation: "move" } });
+    },
+    deleteSelected() {
+      const items = this.getSelectedItems();
+      if (items.length === 0) return;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "delete", props: { items } });
+    },
+    openSelectedContextMenu() {
+      if (this.selectedCount === 0) return;
+      mutations.showPrompt({
+        name: "ContextMenu",
+        props: { showCentered: true },
       });
     },
     switchView() {
@@ -422,8 +565,7 @@ export default {
       const cycleIndex = this.viewModeCycleIndex(current);
       const nextIndex = (cycleIndex + 1) % this.viewModes.length;
       const baseMode = this.viewModes.at(nextIndex);
-      const newViewMode = this.resolveViewModeForFamily(baseMode);
-      this.applyViewModeChoice(newViewMode);
+      this.applyViewFamily(baseMode);
     },
     multiAction() {
       const cv = getters.currentView();
@@ -459,6 +601,10 @@ export default {
           return;
         }
         if (getters.isPreviewView()) {
+          mutations.resetSelected();
+          if (state.pendingHighlight) {
+            state.pendingHighlight = { ...state.pendingHighlight, select: false };
+          }
           const prev = state.previousHistoryItem;
           // Consume the remembered item: leaving it set would send the next
           // close back to this same file instead of its parent directory.
@@ -524,8 +670,8 @@ header {
 :deep(.action.nav-toggle-button .line),
 :deep(.action.menu-button),
 :deep(.action.overflow-menu-button) {
-  stroke: #546e7a;
-  color: #546e7a;
+  stroke: var(--textPrimary);
+  color: var(--textPrimary);
 }
 
 
@@ -552,7 +698,7 @@ header {
   background: transparent;
   border: none;
   outline: none;
-  color: rgb(255 255 255 / 90%);
+  color: var(--textPrimary);
   width: 100%;
   font-size: 0.95em;
   user-select: none;
@@ -632,7 +778,6 @@ header.multi-select-header {
   border-radius: 50%;
 }
 
-.multi-select-actions .action.button i,
 .multi-select-close i {
   font-size: 20px;
 }
@@ -658,9 +803,15 @@ header.multi-select-header {
   flex-direction: column;
   gap: 1rem;
   color: var(--textPrimary);
-  background: var(--surfacePrimary);
+  background-color: var(--surfacePrimary, #ebebeb);
   border: 1px solid var(--divider);
   box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+  backdrop-filter: none;
+  opacity: 1;
+}
+
+:global(.dark-mode) .view-switcher-sheet {
+  background-color: var(--surfacePrimary, #20292f);
 }
 
 .view-switcher-handle {
@@ -759,6 +910,10 @@ header.multi-select-header {
 .view-switcher-slider-row i {
   color: var(--textSecondary);
   font-size: 1.25rem;
+}
+
+.multi-select-actions .action.button i {
+  font-size: 20px;
 }
 
 .view-switcher-slider-row input[type="range"] {

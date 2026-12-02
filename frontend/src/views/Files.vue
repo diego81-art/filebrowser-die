@@ -274,9 +274,9 @@ export default {
     mutations.replaceRequest({}); // Use mutation
   },
   methods: {
-    selectAndScroll(name, replaceSelection = false) {
+    selectAndScroll(name, replaceSelection = false, select = true) {
       const index = state.req?.items?.findIndex((item) => item.name === name) ?? -1;
-      return index !== -1 && selectAndScrollToIndex(index, replaceSelection);
+      return index !== -1 && selectAndScrollToIndex(index, replaceSelection, select);
     },
     async highlightPending(final = true) {
       const pHighlight = state.pendingHighlight;
@@ -291,7 +291,8 @@ export default {
       const parent = idx <= 0 ? "/" : clean.slice(0, idx);
       const name = clean.slice(idx + 1);
       if (norm(parent) !== norm(state.req?.path)) return;
-      if (this.selectAndScroll(name, true) || final) {
+      const shouldSelect = pHighlight.select !== false;
+      if (this.selectAndScroll(name, shouldSelect, shouldSelect) || final) {
         state.pendingHighlight = null;
       }
     },
@@ -506,7 +507,7 @@ export default {
           if (isStale()) return;
           mutations.replaceRequest(file);
           if (file.type !== "directory") {
-            state.pendingHighlight = { path: file.path, source: file.source };
+            state.pendingHighlight = { path: file.path, source: file.source, select: false };
           }
           document.title = `${globalVars.name} - ${this.$t("general.share")} - ${file.name}`;
           await this.patchMediaMetadataIfNeeded(file);
@@ -618,7 +619,7 @@ export default {
               this.lastPath = state.route.path;
             }
             if (res.type !== "directory") {
-              state.pendingHighlight = { path: res.path, source: res.source };
+              state.pendingHighlight = { path: res.path, source: res.source, select: false };
             }
             mutations.setLoading("files", false);
             if (res.type === "directory") {

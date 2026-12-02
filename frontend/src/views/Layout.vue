@@ -28,7 +28,6 @@
   <ContextMenu v-bind="contextMenuProps"></ContextMenu>
   <Tooltip />
   <NextPrevious />
-  <PopupPreview v-if="popupEnabled" />
 </template>
 
 <script>
@@ -42,7 +41,6 @@ import StatusBar from "@/components/StatusBar.vue";
 import Scrollbar from "@/components/files/Scrollbar.vue";
 import Tooltip from "@/components/Tooltip.vue";
 import NextPrevious from "@/components/files/nextPrevious.vue";
-import PopupPreview from "@/components/files/PopupPreview.vue";
 import Shelf from "@/components/Shelf.vue";
 import { settingsApi } from "@/api/index.js";
 import { state, getters, mutations } from "@/store/index.ts";
@@ -65,7 +63,6 @@ export default {
     Scrollbar,
     Tooltip,
     NextPrevious,
-    PopupPreview,
     Shelf,
     Search,
   },
@@ -176,15 +173,6 @@ export default {
         return prompt.props || {};
       }
       return {};
-    },
-    popupEnabled() {
-      if (getters.isMobile()) {
-        return false;
-      }
-      if (!state.user || state.user?.username === "") {
-        return false;
-      }
-      return getters.previewPerms().popup;
     },
   },
   watch: {

@@ -2,7 +2,7 @@
    rem keeps them identical even though row text uses a smaller font size. */
 :root {
   --listing-col-gap: 1rem;
-  --listing-col-size: 6.5rem;
+  --listing-col-size: 8.5rem;
   --listing-col-modified: 10rem;
   --listing-col-kind: 4.8rem;
   --listing-col-created: 8.35rem;
@@ -64,10 +64,6 @@ body.rtl .listing-items {
   position: relative;
 }
 
-.listing-items.normal .listing-item {
-  contain-intrinsic-block-size: auto calc(max(var(--icon-size), 3.6em) + 1em);
-}
-
 .listing-items.virtualized .listing-item {
   content-visibility: visible;
 }
@@ -92,21 +88,17 @@ body.rtl .listing-items {
 }
 
 .listing-items.normal {
-  --icon-size: 3.5em;
-  --icon-font-size: 2.5em;
+  --icon-size: 3em;
+  --icon-font-size: 2.2em;
 }
 
 .listing-items.list,
 .listing-items.compact {
-  --icon-size: 2.5em;
-  --icon-font-size: 1.8em;
+  --icon-size: 1.75em;
+  --icon-font-size: 1.35em;
 }
 
-.listing-items.icons {
-  --icon-size: 60px;
-  --icon-font-size: 3em;
-}
-
+.listing-items.icons,
 .listing-items.gallery {
   --icon-font-size: 4em;
 }
@@ -133,14 +125,34 @@ body.rtl .listing-items {
 }
 
 .listing-items.gallery .listing-item,
-.listing-items.compact .listing-item,
-.listing-items.normal .listing-item,
 .listing-items.icons .listing-item {
-  margin: 0.5em;
-  padding: 0.5em;
-  box-shadow:
-    rgb(0 0 0 / 6%) 0 1px 3px,
-    rgb(0 0 0 / 12%) 0 1px 2px;
+  margin: 0;
+  padding: 0;
+  box-shadow: none;
+  border: 1px solid color-mix(in srgb, var(--divider) 45%, transparent);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  place-content: center center;
+  overflow: hidden;
+  width: 100%;
+  height: var(--item-height);
+  flex-shrink: 0;
+}
+
+.listing-items.icons .listing-item {
+  height: auto;
+  aspect-ratio: 1;
+}
+
+.listing-items.normal .listing-item {
+  contain-intrinsic-block-size: auto calc(max(var(--icon-size), 3.6em) + 1em);
+  margin: 0;
+  padding: 0.3em 0.5em;
+  box-shadow: none;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
 }
 
 /* Rows join into one panel — no radius of their own, even if a theme
@@ -149,30 +161,6 @@ body.rtl .listing-items {
 .listing-items.compact .listing-item {
   max-width: 100%;
   border-radius: 0 !important;
-}
-
-.listing-items.gallery .listing-item {
-  display: flex;
-  flex-direction: column;
-  place-content: center center;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: var(--item-height);
-  flex-shrink: 0;
-}
-
-.listing-items.icons .listing-item {
-  display: flex;
-  flex-direction: column;
-  place-content: center flex-start;
-  overflow: hidden;
-  padding: 0.5em;
-  margin: 0.25em;
-  width: auto;
-  height: auto;
-  min-height: calc(var(--icon-size, 60px) + 2em);
 }
 
 .listing-items.normal .listing-item,
@@ -192,29 +180,26 @@ body.rtl .listing-items {
 .listing-items.compact .listing-item {
   width: 100%;
   margin: 0;
-  border-left: var(--borderWidth) solid var(--divider);
-  border-right: var(--borderWidth) solid var(--divider);
-  padding: 0;
-  padding-left: 0.5em;
+  border-left: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  padding: 0 0.5em 0 0;
 }
 
 .listing-items.list .listing-item {
   width: 100%;
   margin: 0;
-  border-left: var(--borderWidth) solid var(--divider);
-  border-right: var(--borderWidth) solid var(--divider);
-  padding: 0.5em;
+  border-left: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  border-right: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  padding: 0 0.5em 0 0;
 }
 
-.listing-items:not(.list, .compact) .listing-item {
-  border: var(--borderWidth) solid transparent;
-}
-
-.listing-items:not(.list, .compact) :where(.folder-items) .listing-item,
-.listing-items:not(.list, .compact)
+.listing-items:is(.gallery, .icons) :where(.folder-items) .listing-item,
+.listing-items:is(.gallery, .icons)
   :where(.pinned-items)
   .listing-item[data-type="directory"] {
-  border-color: var(--divider);
+  border-color: color-mix(in srgb, var(--divider) 60%, transparent);
 }
 
 .listing-items.rectangle-selecting .listing-item {
@@ -225,7 +210,7 @@ body.rtl .listing-items {
 .listing-items.list .listing-item:hover {
   width: 98% !important;
   margin-left: 1% !important;
-  padding-left: 0.5em !important;
+  padding-left: 0 !important;
 }
 
 /* Pin styles  */
@@ -246,7 +231,8 @@ body.rtl .listing-items {
     0 0 10px rgb(0 0 0 / 15%);
 }
 
-.listing-items.gallery .listing-item .gallery-div {
+.listing-items.gallery .listing-item .gallery-div,
+.listing-items.icons .listing-item .gallery-div {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -309,17 +295,20 @@ body.rtl .listing-items {
   overflow: visible;
 }
 
-.listing-items.gallery .listing-item[data-type="image"] div:last-of-type {
+.listing-items.gallery .listing-item[data-type="image"] div:last-of-type,
+.listing-items.icons .listing-item[data-type="image"] div:last-of-type {
   color: white;
 }
 
-.listing-items.gallery .listing-item i {
+.listing-items.gallery .listing-item i,
+.listing-items.icons .listing-item i {
   margin: auto;
-  font-size: 8em;
+  font-size: var(--icon-font-size, 4em);
   background: none;
 }
 
-.listing-items.gallery .listing-item span {
+.listing-items.gallery .listing-item span,
+.listing-items.icons .listing-item span {
   display: flex;
 }
 
@@ -327,7 +316,8 @@ body.rtl .listing-items {
   object-fit: cover;
 }
 
-.listing-items.gallery .listing-item img {
+.listing-items.gallery .listing-item img,
+.listing-items.icons .listing-item img {
   width: 100%;
   height: 100%;
   max-width: 100%;
@@ -338,7 +328,8 @@ body.rtl .listing-items {
     height 0.25s ease-out;
 }
 
-.listing-items.gallery .image-preview {
+.listing-items.gallery .image-preview,
+.listing-items.icons .image-preview {
   width: 100% !important;
   height: 100% !important;
 }
@@ -347,39 +338,8 @@ body.rtl .listing-items {
 .listing-items.gallery .listing-item .modified,
 .listing-items.gallery .listing-item .created,
 .listing-items.gallery .listing-item .kind,
-.listing-items.gallery .listing-item .duration {
-  display: none !important;
-}
-
-/* Grid layouts for folders/files/pinned */
-.listing-items.gallery .folder-items,
-.listing-items.gallery .file-items,
-.listing-items.gallery .pinned-items {
-  display: grid;
-  grid-template-columns: repeat(
-      auto-fill,
-      minmax(var(--item-width, 200px), 1fr)
-    );
-  gap: 1em;
-  padding: 0.5em;
-  width: 100%;
-  transition: grid-template-columns 0.25s ease-out;
-}
-
-.listing-items.icons .listing-item .text {
-  display: block !important;
-  width: 100%;
-  margin-top: 0.3em;
-  padding: 0;
-  flex: 1;
-  text-align: center;
-}
-
-.listing-items.normal .listing-item .created,
-.listing-items.normal .listing-item .kind {
-  display: none !important;
-}
-
+.listing-items.gallery .listing-item .duration,
+.listing-items.icons .listing-item .text,
 .listing-items.icons .listing-item .size,
 .listing-items.icons .listing-item .modified,
 .listing-items.icons .listing-item .created,
@@ -388,29 +348,27 @@ body.rtl .listing-items {
   display: none !important;
 }
 
-.listing-items.icons .image-preview.download-icon {
-  width: 100%;
-  height: 2em;
-}
-
-.listing-items.icons .image-preview.download-icon .material-symbols {
-  font-size: 2em;
-  width: 100%;
-  text-align: center;
-}
-
+/* Grid layouts for folders/files/pinned */
+.listing-items.gallery .folder-items,
+.listing-items.gallery .file-items,
+.listing-items.gallery .pinned-items,
 .listing-items.icons .folder-items,
 .listing-items.icons .file-items,
 .listing-items.icons .pinned-items {
   display: grid;
   grid-template-columns: repeat(
       auto-fill,
-      minmax(var(--icons-view-cell-size, 100px), 1fr)
+      minmax(var(--item-width, 200px), 1fr)
     );
-  gap: 0.5em;
-  padding: 0.25em;
+  gap: 4px;
+  padding: 4px;
   width: 100%;
   transition: grid-template-columns 0.25s ease-out;
+}
+
+.listing-items.normal .listing-item .created,
+.listing-items.normal .listing-item .kind {
+  display: none !important;
 }
 
 .listing-items.list .name span,
@@ -457,7 +415,7 @@ body.rtl .listing-items {
 }
 
 .listing-items.compact :where(.firstGroup) .listing-item:first-child {
-  border-top: var(--borderWidth) solid var(--divider);
+  border-top: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
   border-top-left-radius: var(--borderRadius) !important;
   border-top-right-radius: var(--borderRadius) !important;
 }
@@ -475,7 +433,7 @@ body.rtl .listing-items {
 .listing-items.list
   :where(.pinned-items, .folder-items, .file-items, [data-virtual-group])
   .listing-item:first-child {
-  border-top: var(--borderWidth) solid var(--divider);
+  border-top: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
   border-top-left-radius: var(--borderRadius) !important;
   border-top-right-radius: var(--borderRadius) !important;
 }
@@ -484,7 +442,7 @@ body.rtl .listing-items {
 .listing-items.list
   :where(.pinned-items, .folder-items, .file-items, [data-virtual-group])
   .listing-item:last-child {
-  border-bottom: var(--borderWidth) solid var(--divider);
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
   margin-bottom: 0.5em;
   border-bottom-left-radius: var(--borderRadius) !important;
   border-bottom-right-radius: var(--borderRadius) !important;
@@ -679,13 +637,16 @@ body.rtl .listing-items {
 @media (width <= 768px) {
   .listing-items.gallery .folder-items,
   .listing-items.gallery .file-items,
-  .listing-items.gallery .pinned-items {
+  .listing-items.gallery .pinned-items,
+  .listing-items.icons .folder-items,
+  .listing-items.icons .file-items,
+  .listing-items.icons .pinned-items {
     grid-template-columns: repeat(
         auto-fill,
         minmax(var(--gallery-mobile-min-width, 140px), 1fr)
       );
-    gap: 0.5em;
-    padding: 0.35em;
+    gap: 2px;
+    padding: 2px;
   }
   .listing-items.gallery .listing-item .text {
     padding: 1.25em 0.5em 0.5em;
@@ -698,14 +659,6 @@ body.rtl .listing-items {
   }
   .listing-items.gallery .listing-item .text .name {
     font-size: 0.85em;
-  }
-  .listing-items.icons .folder-items,
-  .listing-items.icons .file-items,
-  .listing-items.icons .pinned-items {
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(var(--icons-view-cell-size, 100px), 1fr)
-      );
   }
 }
 

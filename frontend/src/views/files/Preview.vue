@@ -305,7 +305,7 @@ export default {
     },
     pdfConvertable() {
       const ext = `.${state.req.name.split(".").pop().toLowerCase()}`;
-      if (state.user.disableViewingExt.includes(ext)) {
+      if (state.user?.disableViewingExt?.includes(ext)) {
         return false;
       }
       const list = globalVars.docPreviewExtensions || [];
@@ -598,6 +598,9 @@ export default {
           this.lyrics = [];
         }
       }
+      if (state.req.path !== path || getters.currentView() !== "preview") {
+        return;
+      }
       mutations.resetSelected();
       mutations.addSelected({
         name: state.req.name,
@@ -830,6 +833,10 @@ export default {
         this.exitPreviewFromImageGesture();
         return;
       }
+      mutations.resetSelected();
+      if (state.pendingHighlight) {
+        state.pendingHighlight = { ...state.pendingHighlight, select: false };
+      }
       mutations.replaceRequest({}); // Reset request data
       const uri = `${removeLastDir(state.route.path)}/`;
       this.$router.push({ path: uri });
@@ -867,6 +874,10 @@ export default {
     /** Same navigation as header “back” in preview (Default.vue performNavigation). */
     exitPreviewFromImageGesture() {
       mutations.closeHovers();
+      mutations.resetSelected();
+      if (state.pendingHighlight) {
+        state.pendingHighlight = { ...state.pendingHighlight, select: false };
+      }
       const prev = state.previousHistoryItem;
       // Consume the remembered item so a later close does not return here.
       mutations.setPreviousHistoryItem(null);

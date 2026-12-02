@@ -78,13 +78,13 @@ export const state: StoreState = reactive({
     loginType: "",
     username: "",
     quickDownloadEnabled: false,
-    gallerySize: 3,
+    gallerySize: 4,
     singleClick: false,
     stickySidebar: stickyStartup(),
     hideFilesInTree: false,
     deleteAfterArchive: true,
     locale: detectLocale(), // Default to the locale from moment
-    viewMode: 'normal', // Default to mosaic view
+    viewMode: 'icons', // Default to gallery view (zoom step 4)
     showHidden: false, // Default to false, assuming this is a boolean
     promptRightCloseButton: false, // to show the prompts close button on the right
     newFileTemplate: [], // custom filenames that will be used as template for new files

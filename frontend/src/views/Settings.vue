@@ -107,7 +107,11 @@ export default {
     }
   },
   mounted() {
+    const keepSidebarOpen = state.showSidebar;
     mutations.closeHovers();
+    if (keepSidebarOpen) {
+      mutations.setSidebarVisible(true);
+    }
     mutations.setSearch(false);
     this.initializeActiveSettingFromHash();
     // Listen for hash changes (browser navigation)

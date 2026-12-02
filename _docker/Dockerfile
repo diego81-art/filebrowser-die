@@ -14,14 +14,17 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
   -o filebrowser .
 
 FROM node:slim AS nbuild
+ARG VERSION
 WORKDIR /build
 COPY ./frontend/package.json ./frontend/package-lock.json ./frontend/
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
     && git config --global url."https://github.com/".insteadOf "git@github.com:" \
     && git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
 RUN --mount=type=cache,target=/root/.npm cd frontend && npm ci --maxsockets 1
+COPY ./VERSION ./VERSION
 COPY ./frontend/ ./frontend/
 WORKDIR /build/frontend
+ENV APP_VERSION=${VERSION}
 RUN npm run build:docker
 
 FROM alpine:latest

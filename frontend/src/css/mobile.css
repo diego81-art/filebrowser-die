@@ -27,6 +27,14 @@
   }
   .list .listing-item .text .modified,
   .list .listing-item .text .size,
+  .listing-items .listing-item .text .name {
+    font-size: 0.95em;
+  }
+  .listing-items .listing-item .text .size,
+  .listing-items .listing-item .text .modified {
+    font-size: 0.8em;
+    opacity: 0.8;
+  }
   .list .listing-item .text .duration {
     padding-left: 0;
     padding-right: 1em;
@@ -44,12 +52,20 @@
     align-items: flex-start !important;
     padding-left: 0.5em;
     width: 100%;
+    line-height: 1.15;
+    gap: 1px;
   }
   .list .listing-item .text .created,
   .list .listing-item .text .kind,
+  .list .listing-item .text .size,
+  .list .listing-item .text .modified,
   .compact .listing-item .text .created,
   .compact .listing-item .text .kind,
-  .compact .listing-item .text .duration {
+  .compact .listing-item .text .duration,
+  .compact .listing-item .text .size,
+  .compact .listing-item .text .modified,
+  .normal .listing-item .text .size,
+  .normal .listing-item .text .modified {
     display: none !important;
   }
   body {
@@ -63,25 +79,22 @@
     left: 1em;
     transform-origin: top left;
   }
-  .listing-items .listing-item .text .name {
-    font-size: 0.95em;
-  }
-  .listing-items .listing-item .text .size,
-  .listing-items .listing-item .text .modified {
-    font-size: 0.8em;
-    opacity: 0.8;
-  }
   .listing-items {
     margin-bottom: 5em;
     margin-left: 0.5em;
     margin-right: 0.5em;
+    width: auto !important;
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   /* Don't override width for gallery and icons views - they use CSS variables */
   .listing-items.list .listing-item,
   .listing-items.compact .listing-item,
   .listing-items.normal .listing-item {
-    width: 100%;
+    width: 100% !important;
+    min-height: var(--item-height);
+    height: auto;
   }
   .listing-items.list .pinned-indicator,
   .listing-items.compact .pinned-indicator {

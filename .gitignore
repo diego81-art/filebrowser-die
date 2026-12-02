@@ -76,3 +76,8 @@ backend/custom.css
 # Runtime cache directories created by tests/application
 backend/preview/heic/
 backend/preview/thumbnails/
+
+# Local test media and generated dev configs
+dev_test_photos/
+backend/dev_config.yaml
+backend/dev_database.sqlite*

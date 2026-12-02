@@ -52,10 +52,20 @@ export default {
   name: "StatusBar",
   data() {
     return {
-      gallerySize: state.user?.gallerySize,
+      gallerySize: state.user?.gallerySize ?? 5,
     };
   },
+  watch: {
+    "stateUserGallerySize"(newVal) {
+      if (Number.isFinite(newVal) && newVal !== this.gallerySize) {
+        this.gallerySize = newVal;
+      }
+    },
+  },
   computed: {
+    stateUserGallerySize() {
+      return state.user?.gallerySize ?? 5;
+    },
     currentView() {
       return getters.currentView();
     },

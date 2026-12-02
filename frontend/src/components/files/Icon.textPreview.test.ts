@@ -13,6 +13,7 @@ const { mockState, mockGetters, setPopupPreview } = vi.hoisted(() => ({
     sourcePermissions: () => ({ view: true }),
     previewPerms: () => ({ office: true, popup: true, image: true, video: true, audio: true, models: true, folder: true }),
     isShare: () => false,
+    isMobile: (): boolean => false,
     viewMode: () => "gallery",
     isDarkMode: () => false,
   },
@@ -87,54 +88,20 @@ describe("Icon text preview width gate", () => {
     document.body.innerHTML = "";
   });
 
-  it("shows the type icon plus a preview-available badge on a small tile", async () => {
-    const { el, app } = mountIcon();
-    await nextTick();
-
-    expect(el.querySelector(".text-preview")).toBeNull();
-    const hint = el.querySelector(".overlay-icon--preview-hint");
-    expect(hint).not.toBeNull();
-    expect(hint?.textContent).toContain("saved_search");
-    app.unmount();
-  });
-
-  it("hides the badge when popup previews are disabled", async () => {
-    const original = mockGetters.previewPerms;
-    mockGetters.previewPerms = () => ({
-      office: true,
-      popup: false,
-      image: true,
-      video: true,
-      audio: true,
-      models: true,
-      folder: true,
-    });
-    try {
+  it("never triggers hover popup preview on desktop or mobile", async () => {
+    vi.useFakeTimers();
+    for (const mobile of [false, true]) {
+      mockGetters.isMobile = () => mobile;
       const { el, app } = mountIcon();
       await nextTick();
-      expect(el.querySelector(".overlay-icon--preview-hint")).toBeNull();
+
+      el.querySelector(".image-preview")?.dispatchEvent(new MouseEvent("mouseenter"));
+      vi.advanceTimersByTime(300);
+      expect(setPopupPreview).not.toHaveBeenCalled();
+
       app.unmount();
-    } finally {
-      mockGetters.previewPerms = original;
     }
-  });
-
-  it("keeps the hover popup preview working on a small tile", async () => {
-    vi.useFakeTimers();
-    const { el, app } = mountIcon();
-    await nextTick();
-
-    el.querySelector(".image-preview")?.dispatchEvent(new MouseEvent("mouseenter"));
-    vi.advanceTimersByTime(300);
-
-    expect(setPopupPreview).toHaveBeenCalledTimes(1);
-    expect(setPopupPreview.mock.calls[0]?.[0]).toMatchObject({
-      type: "text",
-      path: "/notes.md",
-      textUrl: "/api/resources/preview/text?path=%2Fnotes.md",
-    });
     vi.useRealTimers();
-    app.unmount();
   });
 
   it("mounts TextPreview once the tile is wide enough", async () => {
