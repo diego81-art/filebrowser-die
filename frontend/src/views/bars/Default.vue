@@ -1,41 +1,159 @@
 <template>
-  <header v-if="!isOnlyOffice" :class="['flexbar']" :inert="overlayShown">
-    <action
-      v-if="!disableNavButtons"
-      class="nav-toggle-button button"
-      icon="close_back"
-      :label="$t('general.close')"
-      :disabled="isDisabledMultiAction"
-      @action="multiAction"
-    />
-    <div class="search-bar-container"
-         v-if="showSearch && !isSearchActive" @click="openSearch" >
-      <i class="material-symbols">search</i>
-      <input
-        type="text"
-        id="search-bar-input"
-        :placeholder="$t('general.search', { suffix: '...' })"
-        readonly
-      />
-    </div>
-    <title v-if="!showSearch" class="topTitle">{{ getTopTitle }}</title>
-    <action
-      v-if="showHeaderSwitchView && !disableNavButtons"
-      class="menu-button button"
-      :icon="viewIcon"
-      :label="viewModeActionLabel"
-      @action="switchView"
-      :disabled="viewModeChangeLocked"
-    />
+  <header
+    v-if="!isOnlyOffice && !isImageLightbox"
+    :class="['flexbar', { 'multi-select-header': isMultiSelectActive }]"
+    :inert="overlayShown"
+  >
+    <template v-if="isMultiSelectActive">
+      <button
+        type="button"
+        class="action button multi-select-close"
+        :aria-label="$t('general.close')"
+        :title="$t('general.close')"
+        @click="exitMultiSelect"
+      >
+        <i class="material-symbols">close</i>
+      </button>
+      <div class="multi-select-count">
+        <span>{{ selectedCount }}</span>
+        <span class="multi-select-label">{{ $t('general.selected', { prefix: '', suffix: '' }) }}</span>
+      </div>
+      <div class="multi-select-actions">
+        <button
+          type="button"
+          class="action button"
+          :aria-label="allSelected ? $t('general.clearSelection') : $t('buttons.selectAll')"
+          :title="allSelected ? $t('general.clearSelection') : $t('buttons.selectAll')"
+          @click="toggleSelectAll"
+        >
+          <i class="material-symbols">{{ allSelected ? 'deselect' : 'select_all' }}</i>
+        </button>
+        <button
+          v-if="canDownloadSelected"
+          type="button"
+          class="action button"
+          :aria-label="$t('general.download', { suffix: '' })"
+          :title="$t('general.download', { suffix: '' })"
+          @click="downloadSelected"
+        >
+          <i class="material-symbols">file_download</i>
+        </button>
+        <button
+          v-if="selectedCount > 0"
+          type="button"
+          class="action button"
+          :aria-label="$t('general.actions')"
+          :title="$t('general.actions')"
+          @click="openSelectionContextMenu"
+        >
+          <i class="material-symbols">more_vert</i>
+        </button>
+      </div>
+    </template>
     <template v-else>
       <action
-        class="overflow-menu-button button"
-        :icon="iconName"
-        :disabled="noItems || isSidebarFloating"
-        @click="toggleOverflow"
+        v-if="!disableNavButtons"
+        class="nav-toggle-button button"
+        icon="close_back"
+        :label="$t('general.close')"
+        :disabled="isDisabledMultiAction"
+        @action="multiAction"
       />
+      <div class="search-bar-container"
+           v-if="showSearch && !isSearchActive" @click="openSearch" >
+        <i class="material-symbols">search</i>
+        <input
+          type="text"
+          id="search-bar-input"
+          :placeholder="$t('general.search', { suffix: '...' })"
+          readonly
+        />
+      </div>
+      <title v-if="!showSearch" class="topTitle">{{ getTopTitle }}</title>
+      <action
+        v-if="showHeaderSwitchView && !disableNavButtons"
+        class="menu-button button"
+        :icon="viewIcon"
+        :label="viewModeActionLabel"
+        @action="toggleViewMenu"
+        :disabled="viewModeChangeLocked"
+      />
+      <template v-else>
+        <action
+          class="overflow-menu-button button"
+          :icon="iconName"
+          :disabled="noItems || isSidebarFloating"
+          @click="toggleOverflow"
+        />
+      </template>
     </template>
   </header>
+
+  <!-- Quick View Switcher & Icon Size Slider (Bottom-sheet on mobile, popover on desktop) -->
+  <Teleport to="body">
+    <div
+      v-if="showViewMenu"
+      class="view-switcher-backdrop"
+      @click="showViewMenu = false"
+    >
+      <div
+        class="view-switcher-sheet floating-window"
+        role="dialog"
+        :aria-label="$t('buttons.switchView')"
+        @click.stop
+      >
+        <div class="view-switcher-handle" aria-hidden="true"></div>
+        <div class="view-switcher-header">
+          <span class="view-switcher-title">{{ $t('buttons.switchView') }}</span>
+          <button
+            type="button"
+            class="action button view-switcher-close"
+            :aria-label="$t('general.close')"
+            @click="showViewMenu = false"
+          >
+            <i class="material-symbols">close</i>
+          </button>
+        </div>
+
+        <div class="view-switcher-modes" role="radiogroup" :aria-label="$t('buttons.switchView')">
+          <button
+            v-for="option in viewModeOptions"
+            :key="option.family"
+            type="button"
+            class="view-mode-pill"
+            :class="{ active: currentViewFamily === option.family }"
+            :aria-checked="currentViewFamily === option.family"
+            role="radio"
+            @click="selectViewFamily(option.family)"
+          >
+            <i class="material-symbols">{{ option.icon }}</i>
+            <span>{{ option.label }}</span>
+          </button>
+        </div>
+
+        <div class="view-switcher-slider">
+          <div class="view-switcher-slider-label">
+            <span>{{ $t('general.size', { suffix: '' }) }}</span>
+            <span class="view-switcher-size-badge">{{ gallerySizeValue }}</span>
+          </div>
+          <div class="view-switcher-slider-row">
+            <i class="material-symbols" aria-hidden="true">photo_size_select_small</i>
+            <input
+              type="range"
+              min="1"
+              max="9"
+              step="1"
+              :value="gallerySizeValue"
+              :aria-label="$t('general.size', { suffix: '' })"
+              @input="onGallerySizeInput"
+              @change="onGallerySizeChange"
+            />
+            <i class="material-symbols" aria-hidden="true">photo_size_select_large</i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script>
@@ -44,6 +162,7 @@ import { getters, state, mutations } from "@/store/index.ts";
 import Action from "@/components/Action.vue";
 import { globalVars } from "@/utils/constants.ts";
 import { url } from "@/utils/index.ts";
+import downloadFiles from "@/utils/download.js";
 
 export default {
   name: "UnifiedHeader",
@@ -53,7 +172,13 @@ export default {
   data() {
     return {
       viewModes: ["list", "normal", "icons"],
+      showViewMenu: false,
     };
+  },
+  watch: {
+    "$route.fullPath"() {
+      this.showViewMenu = false;
+    },
   },
   computed: {
     getTopTitle() {
@@ -81,6 +206,38 @@ export default {
     },
     isOnlyOffice() {
       return ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView());
+    },
+    isImageLightbox() {
+      return Boolean(state.isImageLightbox && getters.currentView() === "preview");
+    },
+    isMultiSelectActive() {
+      return Boolean(state.multiple && this.isListingView);
+    },
+    selectedCount() {
+      return state.selected.length;
+    },
+    allSelected() {
+      const total = state.req?.items?.length ?? 0;
+      return total > 0 && this.selectedCount >= total;
+    },
+    canDownloadSelected() {
+      return this.selectedCount > 0 && Boolean(getters.sourcePermissions().download);
+    },
+    gallerySizeValue() {
+      return state.user?.gallerySize ?? 5;
+    },
+    currentViewFamily() {
+      const mode = getters.viewMode();
+      if (mode === "list" || mode === "compact") return "list";
+      if (mode === "gallery" || mode === "icons") return "icons";
+      return "normal";
+    },
+    viewModeOptions() {
+      return [
+        { family: "list", icon: "view_list", label: this.$t("buttons.listView") },
+        { family: "normal", icon: "view_module", label: this.$t("buttons.normalView") },
+        { family: "icons", icon: "grid_view", label: this.$t("buttons.galleryView") },
+      ];
     },
     isListingView() {
       return getters.currentView() === "listingView";
@@ -193,6 +350,64 @@ export default {
       }
       return 1;
     },
+    toggleViewMenu() {
+      mutations.closeHovers();
+      this.showViewMenu = !this.showViewMenu;
+    },
+    selectViewFamily(baseMode) {
+      const newViewMode = this.resolveViewModeForFamily(baseMode);
+      this.applyViewModeChoice(newViewMode);
+    },
+    applyViewModeChoice(newViewMode) {
+      mutations.updateDisplayPreferences({ viewMode: newViewMode });
+      if (getters.isShare()) {
+        mutations.setShareViewMode(newViewMode);
+      } else {
+        void mutations.updateCurrentUser({ viewMode: newViewMode });
+      }
+    },
+    onGallerySizeInput(event) {
+      const val = Number.parseInt(event.target.value, 10);
+      if (!Number.isFinite(val)) return;
+      mutations.setGallerySize(val);
+      const family = this.currentViewFamily;
+      if (family === "list" || family === "icons") {
+        const nextMode = this.resolveViewModeForFamily(family);
+        if (nextMode !== getters.viewMode()) {
+          this.applyViewModeChoice(nextMode);
+        }
+      }
+    },
+    onGallerySizeChange(event) {
+      const val = Number.parseInt(event.target.value, 10);
+      if (!Number.isFinite(val)) return;
+      if (!getters.isShare()) {
+        void mutations.updateCurrentUser({ gallerySize: val });
+      }
+    },
+    exitMultiSelect() {
+      mutations.resetSelected();
+    },
+    toggleSelectAll() {
+      if (this.allSelected) {
+        mutations.resetSelected();
+      } else {
+        mutations.selectAllItems({ multiple: true });
+      }
+    },
+    downloadSelected() {
+      if (this.selectedCount === 0) return;
+      downloadFiles(state.selected);
+    },
+    openSelectionContextMenu() {
+      if (this.selectedCount === 0) return;
+      mutations.showPrompt({
+        name: "ContextMenu",
+        props: {
+          showCentered: getters.isMobile(),
+        },
+      });
+    },
     switchView() {
       mutations.closeHovers();
       const current = getters.viewMode();
@@ -200,8 +415,7 @@ export default {
       const nextIndex = (cycleIndex + 1) % this.viewModes.length;
       const baseMode = this.viewModes.at(nextIndex);
       const newViewMode = this.resolveViewModeForFamily(baseMode);
-      mutations.updateDisplayPreferences({ viewMode: newViewMode });
-      void mutations.updateCurrentUser({ viewMode: newViewMode });
+      this.applyViewModeChoice(newViewMode);
     },
     multiAction() {
       const cv = getters.currentView();
@@ -338,8 +552,23 @@ header {
 
 @media (width <= 768px) {
   .search-bar-container {
-    min-width: unset;
-    max-width: 60%;
+    min-width: 0;
+    max-width: none;
+    flex: 1 1 auto;
+    margin: 0 0.25em;
+  }
+
+  header title.topTitle {
+    padding: 0 0.4em;
+    font-size: 1.05em;
+  }
+
+  header :deep(.action.button) {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -350,6 +579,220 @@ header {
 
 #search-bar-input::placeholder {
   color: gray;
+}
+
+/* Multi-select top bar */
+header.multi-select-header {
+  background-color: color-mix(in srgb, var(--primaryColor) 18%, var(--background));
+  border-bottom: 1px solid color-mix(in srgb, var(--primaryColor) 35%, var(--divider));
+}
+
+.multi-select-count {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 0.5em;
+  font-weight: 600;
+  font-size: 1em;
+  color: var(--textPrimary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.multi-select-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  flex-shrink: 0;
+}
+
+.multi-select-actions .action.button,
+.multi-select-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.35em;
+  border-radius: 50%;
+}
+
+/* Quick View Switcher (Popover on desktop, Bottom-Sheet on mobile) */
+.view-switcher-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  background: rgb(0 0 0 / 35%);
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: calc(var(--header-height) + 0.35em) 0.75em 0;
+}
+
+.view-switcher-sheet {
+  width: 22rem;
+  max-width: calc(100dvw - 1.5rem);
+  border-radius: var(--borderRadius);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--textPrimary);
+  background: var(--surfacePrimary);
+  border: 1px solid var(--divider);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+}
+
+.view-switcher-handle {
+  display: none;
+}
+
+.view-switcher-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.view-switcher-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.view-switcher-close {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.view-switcher-modes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.view-mode-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.65rem 0.35rem;
+  border-radius: var(--borderRadius);
+  border: 1.5px solid var(--divider);
+  background: var(--surfaceSecondary);
+  color: var(--textPrimary);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.view-mode-pill i {
+  font-size: 1.4rem;
+}
+
+.view-mode-pill.active {
+  background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  border-color: var(--primaryColor);
+  color: var(--primaryColor);
+  font-weight: 600;
+}
+
+.view-switcher-slider {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.view-switcher-slider-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.view-switcher-size-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primaryColor) 18%, transparent);
+  color: var(--primaryColor);
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.view-switcher-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.view-switcher-slider-row i {
+  color: var(--textSecondary);
+  font-size: 1.25rem;
+}
+
+.view-switcher-slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--primaryColor);
+  height: 6px;
+  cursor: pointer;
+}
+
+@media (width <= 768px) {
+  .view-switcher-backdrop {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+    background: rgb(0 0 0 / 50%);
+  }
+
+  .view-switcher-sheet {
+    width: 100%;
+    max-width: 100%;
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding: 0.75rem 1.25rem calc(1.25rem + var(--safe-area-bottom));
+    animation: sheet-slide-up 0.2s ease-out;
+  }
+
+  .view-switcher-handle {
+    display: block;
+    width: 2.5rem;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--divider);
+    margin: 0 auto 0.25rem;
+  }
+
+  .view-mode-pill {
+    min-height: 64px;
+  }
+
+  .view-switcher-slider-row input[type="range"]::-webkit-slider-thumb {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+@keyframes sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 </style>

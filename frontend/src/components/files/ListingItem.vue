@@ -31,6 +31,9 @@
     @touchend.passive="cancelContext"
     @mouseup="cancelContext"
   >
+    <div v-if="showSelectionCheckbox" class="item-select-checkbox" :class="{ checked: isSelected }" aria-hidden="true">
+      <i class="material-symbols">{{ isSelected ? "check_box" : "check_box_outline_blank" }}</i>
+    </div>
     <div :class="{ 'gallery-div': galleryView }">
       <Icon
         :mimetype="type"
@@ -89,6 +92,19 @@
       :clickable="true"
       :isShared="isShared"
     />
+    <button
+      v-if="showItemMoreButton"
+      type="button"
+      class="item-more-btn"
+      :class="{ 'item-more-btn--gallery': galleryView }"
+      :aria-label="$t('general.actions')"
+      :title="$t('general.actions')"
+      @click.stop.prevent="openQuickMenu"
+      @touchstart.stop
+      @touchend.stop
+    >
+      <i class="material-symbols">more_vert</i>
+    </button>
   </component>
 </template>
 
@@ -222,6 +238,9 @@ export default {
       touchStartY: 0,
       isLongPress: false,
       isSwipe: false,
+      suppressNextClick: false,
+      suppressNextContextMenu: false,
+      suppressTimer: null,
       contextTimeout: null,
       observedEl: null,
       observer: null,
@@ -318,7 +337,19 @@ export default {
       return url.base64Encode(encodeURIComponent(`${this.source}::${this.path}`));
     },
     quickNav() {
-      return state.user.singleClick && !state.multiple;
+      return (state.user.singleClick || (this.updateGlobalState && getters.isMobile())) && !state.multiple;
+    },
+    showSelectionCheckbox() {
+      return Boolean(this.updateGlobalState && this.isClickable && state.multiple);
+    },
+    showItemMoreButton() {
+      return Boolean(
+        this.updateGlobalState &&
+          this.isClickable &&
+          !this.disableContextMenu &&
+          getters.isMobile() &&
+          !state.multiple,
+      );
     },
     selected() {
       return state.selected;
@@ -480,6 +511,11 @@ export default {
   },
   beforeUnmount() {
     this.isUnmounted = true;
+    this.cancelContext();
+    if (this.suppressTimer) {
+      clearTimeout(this.suppressTimer);
+      this.suppressTimer = null;
+    }
     if (this.observedEl) {
       this.observer?.unobserve(this.observedEl);
       this.observer = null;
@@ -525,8 +561,8 @@ export default {
     },
     /** @param {TouchEvent} event */
     handleTouchMove(event) {
-      if (!state.isSafari) return;
-      const touch = event.touches[0];
+      const touch = event.touches?.[0];
+      if (!touch) return;
       const deltaX = Math.abs(touch.clientX - this.touchStartX);
       const deltaY = Math.abs(touch.clientY - this.touchStartY);
       // Set a threshold for movement to detect a swipe
@@ -537,7 +573,6 @@ export default {
       }
     },
     handleTouchEnd() {
-      if (!state.isSafari) return;
       this.cancelContext(); // Clear timeout
       this.isSwipe = false; // Reset swipe state
     },
@@ -550,13 +585,18 @@ export default {
     },
     getUrl() {
       if (this.hash) {
-        return `${globalVars.baseURL}public/share/${this.hash}/${url.encodedPath(this.path)}`;
+        return `${globalVars.baseURL}public/share/${this.hash}/${url.encodedPath(url.removeLeadingSlash(this.path))}`;
       }
       return `${globalVars.baseURL}files/${encodeURIComponent(this.source)}${url.encodedPath(this.path)}`;
     },
     /** @param {MouseEvent} event */
     onRightClick(event) {
       event.preventDefault(); // Prevent default context menu
+      if (this.suppressNextContextMenu) {
+        event.stopPropagation();
+        this.suppressNextContextMenu = false;
+        return;
+      }
       if (this.updateGlobalState) {
         // If one or fewer items are selected, reset the selection
         if (!state.multiple && getters.selectedCount() < 2) {
@@ -780,39 +820,83 @@ export default {
         notifyMoveCopyFailure(error);
       }
     },
+    /** @param {MouseEvent} event */
+    openQuickMenu(event) {
+      if (!this.updateGlobalState || this.disableContextMenu) return;
+      mutations.resetSelected();
+      mutations.addSelected(this.index);
+      mutations.setLastSelectedIndex(Number(this.index));
+      mutations.showPrompt({
+        name: "ContextMenu",
+        props: {
+          showCentered: getters.isMobile(),
+          posX: event.clientX,
+          posY: event.clientY,
+          showLimitedOptions: this.showLimitedOptions,
+        },
+      });
+    },
     /** @param {TouchEvent} event */
     addSelected(event) {
-      if (!state.isSafari) {
+      if (event.type !== "touchstart" || !this.updateGlobalState || !this.isClickable) {
         return;
       }
-      if (event.type !== "touchstart") {
-        return;
-      }
-      const touch = event.touches[0];
+      const touch = event.touches?.[0];
+      if (!touch) return;
+      this.cancelContext();
       this.touchStartX = touch.clientX;
       this.touchStartY = touch.clientY;
       this.isLongPress = false; // Reset state
       this.isSwipe = false; // Reset swipe detection
-      if (state.multiple) {
-        return;
-      }
       this.contextTimeout = setTimeout(() => {
-        if (!this.isSwipe) {
-          // Only reset selection if this item is not already selected
-          // This prevents resetting selection when trying to open context menu on selected item
+        if (this.isSwipe) return;
+        this.isLongPress = true;
+        this.suppressNextClick = true;
+        this.suppressNextContextMenu = true;
+        if (this.suppressTimer) clearTimeout(this.suppressTimer);
+        this.suppressTimer = setTimeout(() => {
+          this.suppressNextClick = false;
+          this.suppressNextContextMenu = false;
+          this.suppressTimer = null;
+        }, 700);
+        try {
+          navigator.vibrate?.(18);
+        } catch { /* ignore */ }
+
+        if (!state.multiple) {
+          mutations.setMultiple(true);
           if (!this.isSelected) {
-            if (this.updateGlobalState) {
-              mutations.resetSelected();
-              mutations.addSelected(this.index);
-            } else {
-              this.$emit('item-select', { index: this.index, selected: true });
-            }
+            mutations.addSelected(this.index);
+            mutations.setLastSelectedIndex(Number(this.index));
           }
+          return;
         }
-      }, 500);
+        // When already in multi-select mode, long-press opens the quick context menu
+        if (!this.isSelected) {
+          mutations.addSelected(this.index);
+          mutations.setLastSelectedIndex(Number(this.index));
+        }
+        if (!this.disableContextMenu) {
+          mutations.showPrompt({
+            name: "ContextMenu",
+            props: {
+              showCentered: getters.isMobile(),
+              posX: this.touchStartX,
+              posY: this.touchStartY,
+              showLimitedOptions: this.showLimitedOptions,
+            },
+          });
+        }
+      }, 450);
     },
     /** @param {MouseEvent} event */
     click(event) {
+      if (this.suppressNextClick) {
+        this.suppressNextClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (event.button === 0) {
         // Left-click
         event.preventDefault();
@@ -865,6 +949,9 @@ export default {
           if (state.multiple) {
             mutations.removeSelected(this.index);
             mutations.setLastSelectedIndex(this.index);
+            if (state.selected.length === 0) {
+              mutations.setMultiple(false);
+            }
             return;
           }
 
@@ -992,5 +1079,91 @@ export default {
   border-width: var(--borderWidth) !important;
   border-color: var(--primaryColor) !important;
   border-style: solid !important;
+}
+
+/* Multi-select checkboxes (only rendered when state.multiple is active) */
+.item-select-checkbox {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 0.4em;
+  color: var(--textSecondary);
+  z-index: 16;
+  pointer-events: none;
+}
+
+.item-select-checkbox.checked {
+  color: var(--primaryColor);
+}
+
+.item-select-checkbox i {
+  font-size: 1.4em;
+}
+
+.listing-items.gallery .item-select-checkbox,
+.listing-items.icons .item-select-checkbox {
+  position: absolute;
+  top: 0.45em;
+  left: 0.45em;
+  margin-right: 0;
+  background: rgb(0 0 0 / 55%);
+  border-radius: 50%;
+  width: 28px;
+  height: 28px;
+  color: #fff;
+}
+
+.listing-items.gallery .item-select-checkbox.checked,
+.listing-items.icons .item-select-checkbox.checked {
+  background: var(--primaryColor);
+  color: #fff;
+}
+
+/* Three-dots quick action button on mobile */
+.item-more-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--textSecondary);
+  cursor: pointer;
+  padding: 0;
+  z-index: 16;
+}
+
+.item-more-btn:hover {
+  background: var(--hoverOverlay);
+  color: var(--textPrimary);
+}
+
+.item-more-btn i {
+  font-size: 20px;
+}
+
+.item-more-btn--gallery {
+  position: absolute;
+  top: 0.35em;
+  right: 0.35em;
+  width: 32px;
+  height: 32px;
+  background: rgb(0 0 0 / 48%);
+  backdrop-filter: blur(2px);
+  color: #fff;
+}
+
+.item-more-btn--gallery:hover {
+  background: rgb(0 0 0 / 72%);
+  color: #fff;
+}
+
+.listing-items.gallery .listing-item:has(.item-more-btn--gallery) .pin-icon-wrapper {
+  top: 0.45em;
+  right: 2.75em;
 }
 </style>

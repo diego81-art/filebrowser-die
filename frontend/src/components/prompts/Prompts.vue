@@ -1105,4 +1105,22 @@ export default {
   cursor: se-resize;
 }
 
+@media (width <= 768px) {
+  .floating-window {
+    width: calc(100dvw - 1rem);
+    max-width: 95dvw;
+    max-height: calc(100dvh - 2rem);
+  }
+
+  .floating-window > :deep(.card-actions) {
+    height: auto;
+    min-height: 3em;
+    flex-wrap: wrap;
+  }
+
+  .floating-window > :deep(.card-actions) .button {
+    min-height: 40px;
+  }
+}
+
 </style>

@@ -318,16 +318,26 @@ input[type="range"] {
     pointer-events: auto;
   }
   .status-content {
-    padding: 0 0.8em;
+    padding: 0 0.75em;
+    gap: 0.5em;
   }
   .status-controls {
-    gap: 1.2em;
+    gap: 0.75em;
+    flex-shrink: 0;
   }
   input[type="range"] {
-    width: 7em;
+    width: 5.5em;
   }
   .status-info {
-    font-size: 1em;
+    font-size: 0.95em;
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+  }
+  .status-info > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .size-label {
     font-size: 0.9em;

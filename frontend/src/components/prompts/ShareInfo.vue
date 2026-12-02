@@ -105,6 +105,8 @@ export default {
 
 .share-info-element {
   margin: 0.5em 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .share-info-center {
@@ -114,6 +116,8 @@ export default {
 .share-info-center .qrcode {
   margin: 1em auto;
   display: block;
+  max-width: 100%;
+  height: auto !important;
 }
 
 .share-link-text {

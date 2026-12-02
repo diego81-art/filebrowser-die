@@ -1024,4 +1024,21 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onEscapeKey, true)
 #context-menu .action:hover :deep(.material-symbols-outlined) {
   font-variation-settings: 'FILL' 1;
 }
+
+@media (width <= 768px) {
+  #context-menu {
+    max-width: calc(100dvw - 16px);
+  }
+
+  #context-menu.overflow-menu {
+    top: calc(var(--header-height) + 0.25em);
+    right: 0.5em;
+    max-height: calc(100dvh - var(--header-height) - 1em);
+  }
+
+  #context-menu .action {
+    min-height: 44px;
+    padding: 0.35em 0.5em;
+  }
+}
 </style>

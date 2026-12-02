@@ -13,7 +13,7 @@
     <sidebar v-if="!invalidShare"></sidebar>
     <Scrollbar id="main" :class="{
       moveWithSidebar: moveWithSidebar.shouldMove,
-      'remove-padding-top': isOnlyOffice,
+      'remove-padding-top': isOnlyOffice || isImageLightbox,
       scrollable: scrollable,
     }" :style="[moveWithSidebar.style, spaceForEditorStatusBar]">
       <shelf />
@@ -102,6 +102,9 @@ export default {
     },
     isOnlyOffice() {
       return ["onlyOfficeEditor", "wopiEditor"].includes(getters.currentView());
+    },
+    isImageLightbox() {
+      return Boolean(state.isImageLightbox && getters.currentView() === "preview");
     },
     invalidShare() {
       return getters.isShare() && getters.isInvalidShare();

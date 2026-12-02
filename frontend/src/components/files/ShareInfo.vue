@@ -130,6 +130,8 @@ export default {
 
 .share-info__box__element {
   margin: 0.5em 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .share-info__box__element canvas {

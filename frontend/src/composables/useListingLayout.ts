@@ -38,8 +38,8 @@ export function useListingLayout(options: { container?: Ref<HTMLElement | null> 
     const size = state.user.gallerySize;
 
     if (viewMode === "icons") {
-      const baseSize = 20 + (size * 15); // 35px to 155px
-      const cellSize = baseSize + 30;
+      const baseSize = getters.isMobile() ? 20 + (size * 12) : 20 + (size * 15);
+      const cellSize = getters.isMobile() ? baseSize + 24 : baseSize + 30;
       styles["--icon-size"] = `${baseSize}px`;
       styles["--icon-font-size"] = `${baseSize}px`;
       styles["--icons-view-cell-size"] = `${cellSize}px`;
@@ -51,8 +51,8 @@ export function useListingLayout(options: { container?: Ref<HTMLElement | null> 
       styles["--icon-font-size"] = `${iconFontSize}em`;
 
       if (getters.isMobile()) {
-        const minWidth = size <= 3 ? 120 : size <= 7 ? 160 : 280;
-        const mobileHeight = 120 + (size * 20); // 120px to 300px
+        const minWidth = size <= 2 ? 78 : size <= 4 ? 105 : size <= 7 ? 140 : 220;
+        const mobileHeight = size <= 2 ? 90 + (size * 10) : size <= 4 ? 100 + (size * 12) : 110 + (size * 16);
         styles["--gallery-mobile-min-width"] = `${minWidth}px`;
         styles["--item-width"] = `${minWidth}px`;
         styles["--item-height"] = `${mobileHeight}px`;

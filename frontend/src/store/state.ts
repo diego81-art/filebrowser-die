@@ -28,6 +28,7 @@ export const state: StoreState = reactive({
   pendingHighlight: null, // path, source of the item to select
   searchResults: null, // last quick/adv search results
   showOverflowMenu: false,
+  isImageLightbox: false,
   sessionId: "",
   isSafari: /^((?!chrome|android).)*safari/i.test(navigator.userAgent),
   activeSettingsView: "",

@@ -36,6 +36,13 @@ export function useListingContextMenu(
   }
 
   function onContextMenu(event: MouseEvent) {
+    if (
+      getters.isMobile() &&
+      event.target instanceof Element &&
+      event.target.closest(".listing-item")
+    ) {
+      return;
+    }
     if (!canOpen(event.target)) return;
     event.preventDefault();
     event.stopPropagation();

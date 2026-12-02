@@ -684,6 +684,20 @@ body.rtl .listing-items {
         auto-fill,
         minmax(var(--gallery-mobile-min-width, 140px), 1fr)
       );
+    gap: 0.5em;
+    padding: 0.35em;
+  }
+  .listing-items.gallery .listing-item .text {
+    padding: 1.25em 0.5em 0.5em;
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 72%) 0%,
+      rgb(0 0 0 / 30%) 65%,
+      transparent 100%
+    );
+  }
+  .listing-items.gallery .listing-item .text .name {
+    font-size: 0.85em;
   }
   .listing-items.icons .folder-items,
   .listing-items.icons .file-items,

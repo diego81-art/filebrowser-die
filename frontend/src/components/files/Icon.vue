@@ -1,10 +1,13 @@
 <template>
   <!-- Unified preview container for all types -->
   <span v-if="hasPreviewImage || (shouldUse3DPreview && !threeJsError) || shouldUseTextPreview" ref="tileEl" class="image-preview" @mouseenter="handleMouseEnter" @mouseleave="handleMouseLeave">
-    <!-- Overlay icons (folder/animation) positioned top-left -->
+    <!-- Overlay icons (folder/animation/video play) -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
     <i v-else-if="hasPreviewImage && !isFile" class="material-symbols overlay-icon">folder</i>
     <i v-if="isShared" class="material-symbols overlay-icon">group</i>
+    <span v-if="hasPreviewImage && isVideo && isFile" class="video-play-badge" aria-hidden="true">
+      <i class="material-symbols">play_arrow</i>
+    </span>
     <!-- Preview content: image, 3D, or fallback -->
     <img
       v-if="hasPreviewImage && imageDisplaySrc"
@@ -197,6 +200,8 @@ const hasPreviewImage = computed(() => previewAllowed.value && imageState.value 
 const imageDisplaySrc = computed(() => (imageState.value === "loaded" ? imageBlobUrl.value : null));
 
 const popupPreviewUrl = computed(() => (props.thumbnailUrl ? `${props.thumbnailUrl}&size=xlarge` : ""));
+
+const isVideo = computed(() => typeInfo.value.simpleType === "video");
 
 const hasMotion = computed(() => {
   const perms = getters.previewPerms();
@@ -795,5 +800,43 @@ onBeforeUnmount(() => {
   width: 100% !important;
   height: 100% !important;
   display: block;
+}
+
+/* Video play badge on thumbnail previews */
+.image-preview .video-play-badge {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 60%);
+  backdrop-filter: blur(2px);
+  border: 1.5px solid rgb(255 255 255 / 88%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 45%);
+}
+
+.image-preview .video-play-badge i.material-symbols {
+  font-size: 18px !important;
+  padding: 0;
+  margin: 0;
+  color: #fff;
+  line-height: 1;
+  background: none;
+  font-variation-settings: 'FILL' 1;
+}
+
+.gallery .image-preview .video-play-badge {
+  width: 40px;
+  height: 40px;
+}
+
+.gallery .image-preview .video-play-badge i.material-symbols {
+  font-size: 26px !important;
 }
 </style>

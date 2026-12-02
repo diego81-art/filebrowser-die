@@ -1,29 +1,98 @@
 <template>
-  <div id="previewer">
+  <div id="previewer" :class="{ 'previewer--lightbox': showImage }">
     <!-- Loading overlay during navigation transition -->
     <div v-if="isTransitioning" class="transition-loading">
       <LoadingSpinner size="medium" />
     </div>
     <div class="preview" :class="{
+      'preview--lightbox': showImage,
       'plyr-background-light': !isDarkMode && previewType === 'audio',
       'plyr-background-dark': isDarkMode && previewType === 'audio',
       'transitioning': isTransitioning
     }" v-if="!isDeleted">
       <template v-if="showImage && !isTransitioning">
-        <ExtendedImage :src="raw" @navigate-previous="navigatePrevious"
-          @navigate-next="navigateNext" @close-preview="exitPreviewFromImageGesture" />
-
-        <FloatingActionButton
-          v-if="showSlideshowButton"
-          icon="slideshow"
-          position="top-right"
-          :label="$t('slideshow.start')"
-          @press="openSlideshowOptions"
+        <ExtendedImage
+          :src="raw"
+          :rotation="imageRotation"
+          @navigate-previous="navigatePrevious"
+          @navigate-next="navigateNext"
+          @close-preview="exitPreviewFromImageGesture"
         />
+
+        <!-- Minimal tap-to-hide Lightbox Top Bar -->
+        <div
+          class="lightbox-top-bar"
+          :class="{ 'lightbox-top-bar--hidden': !lightboxChromeVisible }"
+          @click.stop
+          @touchstart.stop
+          @touchend.stop
+        >
+          <button
+            type="button"
+            class="lightbox-btn"
+            :aria-label="$t('general.back')"
+            :title="$t('general.back')"
+            @click="exitPreviewFromImageGesture"
+          >
+            <i class="material-symbols">arrow_back</i>
+          </button>
+          <span class="lightbox-title">{{ req.name }}</span>
+          <div class="lightbox-actions">
+            <button
+              type="button"
+              class="lightbox-btn"
+              aria-label="Rotate 90°"
+              title="Rotate 90°"
+              @click="rotateImage"
+            >
+              <i class="material-symbols">rotate_right</i>
+            </button>
+            <a
+              v-if="permissions.download"
+              :href="downloadUrl"
+              :download="req.name"
+              class="lightbox-btn"
+              :aria-label="$t('general.download', { suffix: '' })"
+              :title="$t('general.download', { suffix: '' })"
+            >
+              <i class="material-symbols">file_download</i>
+            </a>
+            <button
+              v-if="showSlideshowButton"
+              type="button"
+              class="lightbox-btn"
+              :aria-label="$t('slideshow.start')"
+              :title="$t('slideshow.start')"
+              @click="openSlideshowOptions"
+            >
+              <i class="material-symbols">slideshow</i>
+            </button>
+            <button
+              type="button"
+              class="lightbox-btn"
+              :aria-label="$t('general.actions')"
+              :title="$t('general.actions')"
+              @click="toggleOverflowMenu"
+            >
+              <i class="material-symbols">more_vert</i>
+            </button>
+          </div>
+        </div>
       </template>
 
       <!-- Media: load full metadata + album art from media API before mounting plyr so the correct view/art is stable. -->
       <div v-else-if="previewType === 'audio' || (previewType === 'video' && showVideoPlayer)" class="av-preview-wrap">
+        <a
+          v-if="previewType === 'video' && permissions.download && !avMetadataLoading"
+          :href="downloadUrl"
+          :download="req.name"
+          class="video-download-fab"
+          :aria-label="$t('general.download', { suffix: '' })"
+          :title="$t('general.download', { suffix: '' })"
+        >
+          <i class="material-symbols">file_download</i>
+          <span>{{ $t('general.download', { suffix: '' }) }}</span>
+        </a>
         <div v-if="avMetadataLoading" class="av-preview-loading">
           <LoadingSpinner size="medium" />
         </div>
@@ -133,7 +202,6 @@
 </template>
 <script>
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
-import FloatingActionButton from "@/components/settings/FloatingActionButton.vue";
 import { countMediaInListing } from "@/utils/slideshow.ts";
 import { resourcesApi, mediaApi } from "@/api/index.js";
 import { ensureViewToken, requestViewIdentity } from "@/api/viewToken.js";
@@ -166,7 +234,6 @@ export default {
   name: "preview",
   components: {
     LoadingSpinner,
-    FloatingActionButton,
     ExtendedImage: createAsyncComponent(() => import('@/components/files/ExtendedImage.vue')),
     plyrViewer: createAsyncComponent(() => import('@/views/files/plyrViewer.vue')),
   },
@@ -191,12 +258,19 @@ export default {
       transcodePlaybackActive: false,
       transcodePlaybackController: null,
       lastVideoPreviewPath: null,
+      imageRotation: 0,
     };
   },
   computed: {
     // Slideshow entry point: images only, and only when the folder has at least two images or videos.
     showSlideshowButton() {
       return this.previewType === 'image' && !this.isTransitioning && countMediaInListing(this.listing) >= 2;
+    },
+    lightboxChromeVisible() {
+      return state.navigation.show || state.navigation.hoverNav || Boolean(state.navigation.gestureHint);
+    },
+    isImageLightboxActive() {
+      return Boolean(this.showImage && !this.isTransitioning && !this.isDeleted);
     },
     permissions() {
       return getters.sourcePermissions();
@@ -359,9 +433,16 @@ export default {
     },
   },
   watch: {
+    isImageLightboxActive: {
+      immediate: true,
+      handler(active) {
+        mutations.setImageLightbox(active);
+      },
+    },
     req: {
       immediate: true,
       async handler() {
+        this.imageRotation = 0;
         await this.loadPreviewForReq();
       },
     },
@@ -370,6 +451,7 @@ export default {
     window.addEventListener("keydown", this.keyEvent);
   },
   beforeUnmount() {
+    mutations.setImageLightbox(false);
     window.removeEventListener("keydown", this.keyEvent);
     this.$refs.plyrViewer?.destroyPlyr?.();
     this.disposeTranscodePlaybackController();
@@ -382,6 +464,16 @@ export default {
         name: 'SlideshowOptions',
         props: { startName: state.req.name },
       });
+    },
+    rotateImage() {
+      this.imageRotation = (this.imageRotation + 90) % 360;
+    },
+    toggleOverflowMenu() {
+      if (getters.currentPromptName() === 'OverflowMenu') {
+        mutations.closeHovers();
+      } else {
+        mutations.showPrompt({ name: 'OverflowMenu' });
+      }
     },
     async attachDirMediaMetadata(listing, dirPath) {
       if (!listing?.length) return;
@@ -669,6 +761,15 @@ export default {
         currentItem: state.req,
         directoryPath: directoryPath
       });
+      if (this.showImage && !state.navigation.show) {
+        mutations.setNavigationShow(true);
+        const hideTimer = setTimeout(() => {
+          if (!state.navigation.hoverNav) {
+            mutations.setNavigationShow(false);
+          }
+        }, 3000);
+        mutations.setNavigationTimeout(hideTimer);
+      }
     },
 
     prefetchUrl(item) {
@@ -997,9 +1098,110 @@ export default {
 }
 
 .av-preview-wrap {
+  position: relative;
   width: 100%;
   height: 100%;
   min-height: 12rem;
+}
+
+/* Dedicated visible Download button for video streaming */
+.video-download-fab {
+  position: fixed;
+  top: calc(var(--header-height) + 0.75em);
+  left: 0.75em;
+  z-index: 1002;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.55em 0.95em;
+  min-height: 40px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 68%);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgb(255 255 255 / 22%);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 35%);
+  transition: background-color 0.2s ease, transform 0.15s ease;
+}
+
+.video-download-fab:hover {
+  background: var(--primaryColor);
+  color: #fff;
+}
+
+.video-download-fab i {
+  font-size: 1.25em;
+}
+
+/* Pure black photo lightbox & tap-to-hide minimal top bar */
+#previewer.previewer--lightbox,
+.preview.preview--lightbox {
+  background-color: #000000 !important;
+}
+
+.lightbox-top-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1005;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: calc(0.5em + var(--safe-area-top)) calc(0.75em + var(--safe-area-right)) 1.25em calc(0.5em + var(--safe-area-left));
+  background: linear-gradient(to bottom, rgb(0 0 0 / 78%) 0%, rgb(0 0 0 / 35%) 70%, transparent 100%);
+  color: #fff;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+.lightbox-top-bar--hidden {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+}
+
+.lightbox-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.lightbox-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  flex-shrink: 0;
+}
+
+.lightbox-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 12%);
+  color: #fff;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+
+.lightbox-btn:hover {
+  background: rgb(255 255 255 / 26%);
+}
+
+.lightbox-btn i {
+  font-size: 22px;
 }
 
 .av-preview-loading {

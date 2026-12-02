@@ -140,6 +140,7 @@
           :src="nativeVideoSrc"
           :poster="artworkUrl"
           :autoplay="videoElementAutoplay"
+          preload="metadata"
           @play="handlePlay"
           @error="onVideoPlaybackError"
           @loadedmetadata="onVideoLoadedMetadata"
@@ -4830,6 +4831,16 @@ export default {
   .audio-player-container {
     padding: 0;
     padding-top: 1em;
+    padding-bottom: calc(1em + var(--safe-area-bottom));
+  }
+  .plyr--video .plyr__controls {
+    padding: 20px 8px calc(8px + var(--safe-area-bottom));
+    gap: 4px;
+  }
+  .plyr .plyr__control {
+    min-width: 36px;
+    min-height: 36px;
+    padding: 6px;
   }
   .plyr.plyr--audio {
     padding: 1em;

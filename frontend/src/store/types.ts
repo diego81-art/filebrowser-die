@@ -141,6 +141,7 @@ export interface ShareInfoObject {
   title: string;
   description: string;
   viewMode?: string;
+  userViewMode?: string;
   singleFileShare?: boolean;
   disableFileViewer?: boolean;
   allowModify?: boolean;
@@ -396,6 +397,7 @@ export interface StoreState {
     focus?: { source?: string; path: string };
   } | null;
   showOverflowMenu: boolean;
+  isImageLightbox?: boolean;
   sessionId: string;
   isSafari: boolean;
   activeSettingsView: string;

@@ -350,4 +350,12 @@ body.sidebar-resizing .resizer-handle,
   border-radius: var(--borderRadius);
   width: 0.3em;
 }
+
+@media (width <= 768px) {
+  #sidebar {
+    max-width: min(85dvw, calc(100dvw - 3rem));
+    height: calc(100dvh - var(--header-height));
+    padding-bottom: calc(1em + var(--safe-area-bottom));
+  }
+}
 </style>

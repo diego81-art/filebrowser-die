@@ -131,16 +131,7 @@ export const getters = {
     if (getters.isAdmin()) {
       return false;
     }
-    if (state.enforcedUserDefaults?.listing?.viewMode) {
-      return true;
-    }
-    if (getters.isShare()) {
-      const shareView = String(state.shareInfo?.viewMode ?? "").trim();
-      if (shareView !== "") {
-        return true;
-      }
-    }
-    return false;
+    return Boolean(state.enforcedUserDefaults?.listing?.viewMode);
   },
   viewMode: () => {
     if (!state.user || state.user?.username === "") {
@@ -152,11 +143,15 @@ export const getters = {
     if (displayPref?.viewMode) {
       return displayPref.viewMode;
     }
-    // Priority 2: If it's a share and shareInfo.viewMode is set, use that as the default
+    // Priority 2: Visitor viewMode override for the current share (persists across subfolders)
+    if (isShare && state.shareInfo?.userViewMode) {
+      return state.shareInfo.userViewMode;
+    }
+    // Priority 3: If it's a share and shareInfo.viewMode is set, use that as the default
     if (isShare && state.shareInfo?.viewMode) {
       return state.shareInfo.viewMode;
     }
-    // Priority 3: Use user's default viewMode
+    // Priority 4: Use user's default viewMode
     return state.user?.viewMode || "normal";
   },
   sorting: () => {

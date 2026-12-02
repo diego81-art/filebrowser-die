@@ -258,7 +258,7 @@ func sharePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 
 	var expire int64
 
-	if req.Hash == "" && req.Expires != "" {
+	if req.Hash == "" && req.Expires != "" && req.Unit != "permanent" {
 		expire, err = shareExpireFromRequest(req.Expires, req.Unit)
 		if err != nil {
 			return http.StatusInternalServerError, err
@@ -313,7 +313,9 @@ func sharePostHandler(w http.ResponseWriter, r *http.Request, d *Context) (int, 
 			return http.StatusBadRequest, mergeErr
 		}
 		req.ShareEditable = mergedEditable
-		if req.Expires != "" {
+		if req.Unit == "permanent" {
+			expire = 0
+		} else if req.Expires != "" {
 			expire, err = shareExpireFromRequest(req.Expires, req.Unit)
 			if err != nil {
 				return http.StatusInternalServerError, err
@@ -871,9 +873,15 @@ func sharePasswordFromRequest(password *string) ([]byte, int, error) {
 }
 
 func shareExpireFromRequest(expires, unit string) (int64, error) {
+	if unit == "permanent" {
+		return 0, nil
+	}
 	num, err := strconv.Atoi(expires)
 	if err != nil {
 		return 0, err
+	}
+	if num <= 0 {
+		return 0, nil
 	}
 
 	var add time.Duration

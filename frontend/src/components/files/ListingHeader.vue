@@ -354,4 +354,28 @@ p:hover i,
 p:hover {
   font-weight: 700;
 }
+
+@media (width <= 768px) {
+  .listing-item-header {
+    padding: 0.65em 0.75em;
+    gap: 0.5em;
+  }
+
+  .listing-item-header:not(.desktop-view) .name {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .listing-item-header:not(.desktop-view) .size {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 3.5rem;
+  }
+
+  .listing-item-header:not(.desktop-view) .modified {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 5.5rem;
+  }
+}
 </style>

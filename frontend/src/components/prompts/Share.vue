@@ -120,8 +120,24 @@
           <HelpTooltipIcon :text="$t('share.shareDurationDescription')" />
         </p>
         <div class="form-flex-group">
-          <input class="form-grow input flat-right" v-focus type="number" max="2147483647" min="0"
-            @keyup.enter="submit" v-model.trim="time" />
+          <input
+            v-if="unit !== 'permanent'"
+            class="form-grow input flat-right"
+            v-focus
+            type="number"
+            max="2147483647"
+            min="0"
+            @keyup.enter="submit"
+            v-model.trim="time"
+          />
+          <input
+            v-else
+            class="form-grow input flat-right"
+            type="text"
+            :value="$t('general.permanent')"
+            disabled
+            readonly
+          />
           <ExpandDropdown
             v-model="unit"
             class="flat-left form-compact form-dropdown"
@@ -442,9 +458,10 @@ export default {
     },
     timeUnitOptions() {
       return [
-        { value: "minutes", label: this.$t("time.minutes") },
         { value: "hours", label: this.$t("time.hours") },
         { value: "days", label: this.$t("time.days") },
+        { value: "minutes", label: this.$t("time.minutes") },
+        { value: "permanent", label: this.$t("general.permanent") },
       ];
     },
     req() {
@@ -516,6 +533,13 @@ export default {
     },
   },
   watch: {
+    unit(newUnit) {
+      if (newUnit === "permanent") {
+        this.time = "0";
+      } else if (this.time === "0") {
+        this.time = "";
+      }
+    },
     link() {
       this.savedPath = null;
     },
@@ -551,10 +575,19 @@ export default {
           this.listing = false;
           // Check if path exists
           this.pathExists = this.link.pathExists !== false;
-          this.time = this.link.expire
-            ? String(Math.round((new Date(this.link.expire * 1000).getTime() - Date.now()) / 3600000))
-            : "0";
-          this.unit = "hours";
+          if (this.link.expire) {
+            const remainingHours = Math.max(1, Math.round((new Date(this.link.expire * 1000).getTime() - Date.now()) / 3600000));
+            if (remainingHours >= 24 && remainingHours % 24 === 0) {
+              this.time = String(remainingHours / 24);
+              this.unit = "days";
+            } else {
+              this.time = String(remainingHours);
+              this.unit = "hours";
+            }
+          } else {
+            this.time = "0";
+            this.unit = "permanent";
+          }
           this.password = "";
           this.isChangingPassword = false;
           this.disableDownload = this.link.disableDownload || false;
@@ -696,12 +729,12 @@ export default {
         if (!this.title) {
           this.title = this.$t("share.titleDefault", { title: this.item.name || "share" });
         }
-        const isPermanent = !this.time || this.time === "0";
+        const isPermanent = this.unit === "permanent" || !this.time || this.time === "0";
         const payload = {
           path: this.displayPath,
           source: this.displaySource,
-          expires: isPermanent ? "" : this.time.toString(),
-          unit: this.unit,
+          expires: isPermanent ? "0" : this.time.toString(),
+          unit: isPermanent ? "permanent" : this.unit,
           disableAnonymous: this.disableAnonymous,
           disableDownload: this.disableDownload,
           allowModify: this.allowModify,
@@ -828,10 +861,19 @@ export default {
      */
     editLink(link) {
       this.listing = false;
-      this.time = link.expire
-        ? String(Math.round((new Date(link.expire * 1000).getTime() - Date.now()) / 3600000))
-        : "0";
-      this.unit = "hours";
+      if (link.expire) {
+        const remainingHours = Math.max(1, Math.round((new Date(link.expire * 1000).getTime() - Date.now()) / 3600000));
+        if (remainingHours >= 24 && remainingHours % 24 === 0) {
+          this.time = String(remainingHours / 24);
+          this.unit = "days";
+        } else {
+          this.time = String(remainingHours);
+          this.unit = "hours";
+        }
+      } else {
+        this.time = "0";
+        this.unit = "permanent";
+      }
       this.password = "";
       this.isChangingPassword = false;
       this.disableDownload = link.disableDownload || false;

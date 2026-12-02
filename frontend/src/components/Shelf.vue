@@ -178,4 +178,10 @@ onBeforeUnmount(() => {
   opacity: 1;
 }
 
+@media (width <= 768px) {
+  #shelf {
+    padding: 0.35em 0.5em 0;
+  }
+}
+
 </style>

@@ -54,6 +54,10 @@ export default {
       type: String,
       default: null,
     },
+    rotation: {
+      type: Number,
+      default: 0,
+    },
   },
   emits: {
     "navigate-previous": () => true,
@@ -115,6 +119,8 @@ export default {
       zoomMouseMoved: false,
       zoomMouseStartX: 0,
       zoomMouseStartY: 0,
+      rotationTransition: false,
+      rotationTimer: null,
     };
   },
   computed: {
@@ -261,6 +267,10 @@ export default {
     if (this.disabledTimer) {
       clearTimeout(this.disabledTimer);
       this.disabledTimer = null;
+    }
+    if (this.rotationTimer) {
+      clearTimeout(this.rotationTimer);
+      this.rotationTimer = null;
     }
     this.cancelZoomTapNavToggle();
     this.teardownEdgeMouseListeners();
@@ -467,20 +477,33 @@ export default {
       }
       return sign * (max + (a - max) * 0.32);
     },
+    getRotatedFitScale() {
+      if (this.rotation % 180 === 0) return 1;
+      const container = this.$refs.container;
+      const img = this.$refs.imgex;
+      if (!container || !img?.clientWidth || !img?.clientHeight) return 1;
+      return Math.min(
+        container.clientWidth / img.clientHeight,
+        container.clientHeight / img.clientWidth,
+        1,
+      );
+    },
     applyImgTransform() {
       const img = this.$refs.imgex;
       if (!img) {
         return;
       }
-      const transition = this.gestureSnapBack
+      const transition = this.gestureSnapBack || this.rotationTransition
         ? 'transform 0.22s cubic-bezier(0.32, 0.72, 0, 1)'
         : 'none';
       img.style.transition = transition;
+      const rot = this.rotation ? ` rotate(${this.rotation}deg)` : '';
+      const fitScale = this.getRotatedFitScale();
       if (this.scale === 1) {
-        img.style.transform = `translate3d(calc(-50% + ${this.dragOffsetX}px), calc(-50% + ${this.dragOffsetY}px), 0) scale(1)`;
+        img.style.transform = `translate3d(calc(-50% + ${this.dragOffsetX}px), calc(-50% + ${this.dragOffsetY}px), 0)${rot} scale(${fitScale})`;
       } else {
         const { x: rx, y: ry } = this.position.relative;
-        img.style.transform = `translate3d(calc(-50% + ${rx}px), calc(-50% + ${ry}px), 0) scale(${this.scale})`;
+        img.style.transform = `translate3d(calc(-50% + ${rx}px), calc(-50% + ${ry}px), 0)${rot} scale(${this.scale * fitScale})`;
       }
     },
     decideEdgeKind() {
@@ -914,6 +937,15 @@ export default {
     },
   },
   watch: {
+    rotation() {
+      this.rotationTransition = true;
+      if (this.rotationTimer) clearTimeout(this.rotationTimer);
+      this.applyImgTransform();
+      this.rotationTimer = setTimeout(() => {
+        this.rotationTransition = false;
+        this.rotationTimer = null;
+      }, 240);
+    },
     src: async function (newSrc) {
       if (!newSrc) {
         mutations.setLoading("preview-img", false);

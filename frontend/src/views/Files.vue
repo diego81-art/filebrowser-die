@@ -380,7 +380,20 @@ export default {
         // Decode each part since URL paths are encoded
         const decodedParts = parts.slice(2).map(part => decodeURIComponent(part));
         shareInfo.subPath = `/${decodedParts.join("/")}`;
-        // Set shareInfo in state
+        // Set shareInfo in state (preserving any visitor-selected view mode for this share)
+        try {
+          const savedShareViewMode = sessionStorage.getItem(`shareViewMode_${hash}`);
+          if (savedShareViewMode) {
+            shareInfo.userViewMode = savedShareViewMode;
+          }
+          const savedShareGallerySize = Number.parseInt(
+            sessionStorage.getItem(`shareGallerySize_${hash}`) ?? "",
+            10,
+          );
+          if (Number.isFinite(savedShareGallerySize) && savedShareGallerySize >= 1 && savedShareGallerySize <= 9) {
+            state.user.gallerySize = savedShareGallerySize;
+          }
+        } catch { /* ignore */ }
         mutations.setShareInfo(shareInfo);
 
         // Check for password requirement (applies to both regular and upload shares)

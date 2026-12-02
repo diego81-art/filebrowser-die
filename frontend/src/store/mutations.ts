@@ -419,12 +419,32 @@ export const mutations = {
     if (value === state.user.gallerySize) {
       return;
     }
-    state.user.gallerySize = value
+    state.user.gallerySize = value;
     const isAnonymous = state.user.username === 'anonymous';
     if (!isAnonymous) {
       const encoded = url.base64Encode(state.user.username);
       localStorage.setItem(`GallerySize_${encoded}`, String(value));
     }
+    if (getters.isShare() && state.shareInfo?.hash) {
+      try {
+        sessionStorage.setItem(`shareGallerySize_${state.shareInfo.hash}`, String(value));
+      } catch { /* ignore */ }
+    }
+  },
+  setShareViewMode: (viewMode: string) => {
+    if (!getters.isShare() || !state.shareInfo?.hash) {
+      return;
+    }
+    state.shareInfo = { ...state.shareInfo, userViewMode: viewMode };
+    try {
+      sessionStorage.setItem(`shareViewMode_${state.shareInfo.hash}`, viewMode);
+    } catch { /* ignore */ }
+  },
+  setImageLightbox: (active: boolean) => {
+    if (state.isImageLightbox === active) {
+      return;
+    }
+    state.isImageLightbox = active;
   },
   setActiveSettingsView: (value: string) => {
     if (value === state.activeSettingsView) {

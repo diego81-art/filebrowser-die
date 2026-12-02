@@ -1121,13 +1121,17 @@ export default {
 /* Mobile styles */
 @media (width <= 768px) {
   .nav-button {
-    width: var(--fab-size-small);
-    height: var(--fab-size-small);
+    width: 44px;
+    height: 44px;
+    background: color-mix(in srgb, var(--surfacePrimary) 88%, transparent);
+    backdrop-filter: blur(6px);
   }
   .nav-button i.material-symbols {
-    font-size: 20px;
+    font-size: 24px;
   }
-
+  .nav-button.nav-close {
+    top: calc(var(--header-height) + 0.75em);
+  }
 }
 
 /* Ensure buttons don't interfere with scrollbars */

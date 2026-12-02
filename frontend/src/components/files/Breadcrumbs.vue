@@ -1,8 +1,18 @@
 <template>
-  <div v-if="items.length > 0" id="breadcrumbs">
+  <div v-if="showBreadcrumbsBar" id="breadcrumbs" :class="{ 'has-up-button': canGoUp }">
+    <button
+      v-if="canGoUp"
+      type="button"
+      class="breadcrumb-up-button"
+      :aria-label="t('general.back')"
+      :title="t('general.back')"
+      @click="goUp"
+    >
+      <i class="material-symbols">arrow_back</i>
+    </button>
     <ul>
       <li>
-        <router-link :to="base" :aria-label="t('general.home')" :title="t('general.home')"
+        <router-link :to="base" :aria-label="shareHomeLabel || t('general.home')" :title="shareHomeLabel || t('general.home')"
           :class="{ 'drag-over': dragOverItem?.type === 'home', 'context-item': isSelected(homeLink) }"
           @dragenter.prevent="dragEnter($event, homeLink)"
           @dragleave.prevent="dragLeave($event, homeLink)"
@@ -10,6 +20,7 @@
           @drop.prevent="drop($event, homeLink)"
           @contextmenu.prevent.stop="openMenu($event, homeLink)">
           <i class="material-symbols">home</i>
+          <span v-if="isShare && shareHomeLabel && items.length === 0" class="breadcrumb-text breadcrumb-share-home">{{ shareHomeLabel }}</span>
         </router-link>
       </li>
       <li class="item" v-for="(link, index) in items" :key="index">
@@ -35,6 +46,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { useRouter } from "vue-router";
 import { useI18n } from "@/i18n/index.ts";
 import { resourcesApi } from "@/api/index.js";
 import { notify } from "@/notify/index.ts";
@@ -55,11 +67,14 @@ interface BreadcrumbLink {
 const INTERNAL_DRAG_TYPE = "application/x-filebrowser-internal-drag";
 
 const { t } = useI18n();
+const router = useRouter();
 
 const dragOverItem = ref<BreadcrumbLink | null>(null); // Track which breadcrumb is being dragged over
 
+const isShare = computed(() => getters.isShare());
+const shareHomeLabel = computed(() => state.shareInfo?.title || state.req?.name || "");
 const base = computed(() =>
-  getters.isShare() ? getters.sharePathBase() : `/files/${state.req.source}/`,
+  isShare.value ? getters.sharePathBase() : `/files/${state.req.source}/`,
 );
 const isDroppable = computed(() => !!getters.sourcePermissions().modify);
 
@@ -107,6 +122,17 @@ const items = computed<BreadcrumbLink[]>(() => {
   }
   return breadcrumbs;
 });
+
+const showBreadcrumbsBar = computed(
+  () => items.value.length > 0 || (isShare.value && state.req?.type === "directory"),
+);
+const canGoUp = computed(() => items.value.length > 0);
+
+function goUp() {
+  if (!canGoUp.value) return;
+  const parentUrl = items.value.length >= 2 ? (items.value.at(-2)?.url ?? base.value) : base.value;
+  void router.push({ path: parentUrl });
+}
 
 /** Name of the folder a breadcrumb stands for ("..." and home have no name of their own). */
 function linkName(link: BreadcrumbLink, source: string): string {
@@ -375,8 +401,41 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 
 <style scoped>
 #breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.breadcrumb-up-button {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.55em;
+  height: 2.55em;
+  margin-bottom: 0.5em;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surfacePrimary);
+  color: var(--textPrimary);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.breadcrumb-up-button:hover {
+  background: var(--primaryColor);
+  color: white;
+}
+
+.breadcrumb-up-button i {
+  font-size: 1.25em;
+}
+
+.breadcrumb-share-home {
+  margin-left: 0.45em;
+  font-weight: 500;
 }
 
 #breadcrumbs::-webkit-scrollbar {
@@ -498,5 +557,11 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
   0% { transform: scale(1); }
   50% { transform: scale(1.05); }
   100% { transform: scale(1); }
+}
+
+@media (width <= 768px) {
+  #breadcrumbs ul li a {
+    max-width: min(55vw, 14em);
+  }
 }
 </style>

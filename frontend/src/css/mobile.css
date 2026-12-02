@@ -63,22 +63,31 @@
     left: 1em;
     transform-origin: top left;
   }
-  #listingView {
+  .listing-items .listing-item .text .name {
+    font-size: 0.95em;
+  }
+  .listing-items .listing-item .text .size,
+  .listing-items .listing-item .text .modified {
+    font-size: 0.8em;
+    opacity: 0.8;
+  }
+  .listing-items {
     margin-bottom: 5em;
     margin-left: 0.5em;
+    margin-right: 0.5em;
   }
 
   /* Don't override width for gallery and icons views - they use CSS variables */
-  #listingView.list .listing-item,
-  #listingView.compact .listing-item,
-  #listingView.normal .listing-item {
+  .listing-items.list .listing-item,
+  .listing-items.compact .listing-item,
+  .listing-items.normal .listing-item {
     width: 100%;
   }
   .listing-items.list .pinned-indicator,
   .listing-items.compact .pinned-indicator {
     margin-right: 0.5em;
   }
-  body.rtl #listingView {
+  body.rtl .listing-items {
     margin-right: unset;
   }
   body.rtl #nav .wrapper {
@@ -86,5 +95,22 @@
   }
   body.rtl .dashboard .row {
     margin-right: unset;
+  }
+
+  /* Preview fallback/info screen on vertical mobile */
+  #previewer .preview .info {
+    padding: 1.25em;
+    font-size: 1.1em;
+  }
+  #previewer .preview .info .title {
+    word-break: break-word;
+  }
+  #previewer .preview .info .title i {
+    font-size: 3em;
+  }
+  #previewer .preview .info .preview-buttons .button--flat {
+    min-width: 48px;
+    min-height: 48px;
+    padding: 0.75em 1em;
   }
 }
