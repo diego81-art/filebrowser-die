@@ -215,7 +215,7 @@ import { globalVars } from "@/utils/constants.ts";
 import { navigatePlaybackQueue } from "@/utils/playbackQueue.js";
 import { shouldAutoPlayPreview } from "@/utils/previewAutoplay.js";
 import { getTranscodeSessions } from "@/api/transcode.js";
-import { needsTranscodeFirst } from "@/utils/canBrowserPlayNative.js";
+import { isBrowserPlayableContainer, needsTranscodeFirst } from "@/utils/canBrowserPlayNative.js";
 import {
   buildPlaybackQueryPatch,
   parsePlaybackTimeFromQuery,
@@ -931,15 +931,19 @@ export default {
         return;
       }
       const meta = state.req.metadata || {};
-      if (!needsTranscodeFirst({
+      const probeParams = {
         videoCodec: meta.videoCodec,
         audioCodec: meta.audioCodec,
         mimeType: state.req.type,
         fileName: state.req.name,
-      })) {
+      };
+      if (!needsTranscodeFirst(probeParams)) {
         return;
       }
       if (!isTranscodeAvailable()) {
+        if (isBrowserPlayableContainer(probeParams)) {
+          return;
+        }
         // Transcoding is off on this server: show the unsupported notice without
         // asking for sessions, which would answer 503.
         this.handleVideoTranscodeOffer({ enabled: false, canStart: false, sessions: [] });

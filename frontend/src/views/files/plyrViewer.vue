@@ -296,7 +296,7 @@ import {
 } from '@/plyr/transcodeMode.js';
 import { transcodeLog, transcodeWarn } from '@/plyr/transcodeDebug.js';
 import { isPlayBlockedError, primePlay } from '@/plyr/playbackIntent.js';
-import { needsTranscodeFirst } from '@/utils/canBrowserPlayNative.js';
+import { isBrowserPlayableContainer, needsTranscodeFirst } from '@/utils/canBrowserPlayNative.js';
 import { getTranscodeSessions } from '@/api/transcode.js';
 import { getCachedViewToken } from '@/api/viewToken.js';
 import { notify } from "@/notify/index.ts";
@@ -856,7 +856,14 @@ export default {
       if (this.previewType !== 'video') {
         return false;
       }
-      return needsTranscodeFirst(this.transcodeProbeParams());
+      const params = this.transcodeProbeParams();
+      if (!needsTranscodeFirst(params)) {
+        return false;
+      }
+      if ((!this.transcodeEnabled || getters.isShare()) && isBrowserPlayableContainer(params)) {
+        return false;
+      }
+      return true;
     },
     transcodeProfileOptions() {
       const live = state.mediaSettings?.profiles;
@@ -1969,14 +1976,14 @@ export default {
       this.bindTranscodePlaybackController();
       return this.transcodePlayback;
     },
-    async offerTranscodePlayback() {
+    async offerTranscodePlayback({ force = false } = {}) {
       if (this.plyrTeardownDone || this.transcodeSwitchInProgress || this.isTranscodePlaybackMode) {
         return;
       }
       if (this.transcodeOfferEmitted) {
         return;
       }
-      if (this.previewType !== 'video' || getters.isShare() || !this.formatNeedsTranscode) {
+      if (this.previewType !== 'video' || getters.isShare() || (!force && !this.formatNeedsTranscode)) {
         return;
       }
       this.transcodeOfferEmitted = true;
@@ -2008,7 +2015,7 @@ export default {
       if (!Number.isFinite(video.duration) || video.duration <= 0) {
         return;
       }
-      void this.offerTranscodePlayback();
+      void this.offerTranscodePlayback({ force: true });
     },
     syncPlyrAfterTranscodeReady() {
       if (!this.transcodeActive || !this.player) {
@@ -2317,7 +2324,7 @@ export default {
       ) {
         return;
       }
-      void this.offerTranscodePlayback();
+      void this.offerTranscodePlayback({ force: true });
     },
     async stripPlaybackTimeFromUrl() {
       const nextQuery = buildPlaybackQueryPatch(this.$route.query, { time: null });
@@ -3016,7 +3023,7 @@ export default {
         void this.player.play().catch((playErr) => {
           transcodeWarn('player.play failed', { message: playErr?.message });
           if (playErr?.name === 'NotSupportedError' && !this.transcodeActive) {
-            void this.offerTranscodePlayback();
+            void this.offerTranscodePlayback({ force: true });
           }
         });
       };

@@ -1,6 +1,10 @@
 const MEDIA_EXTENSIONS = new Set([
-  '.mp3', '.mp4', '.m4a', '.flac', '.wav', '.ogg', '.oga', '.opus',
-  '.webm', '.mkv', '.avi', '.mov', '.wmv', '.m4v', '.aac', '.wma',
+  '.mp3', '.m4a', '.flac', '.wav', '.ogg', '.oga', '.opus', '.aac', '.wma',
+  '.mp4', '.m4v', '.mp4v', '.mpg4', '.mpeg4', '.mov', '.moov', '.qt',
+  '.mkv', '.mk3d', '.webm', '.avi', '.divx', '.wmv', '.asf', '.flv', '.f4v',
+  '.mts', '.m2ts', '.m2t', '.3gp', '.3gpp', '.3g2', '.3gp2', '.ogv', '.ogm',
+  '.mpg', '.mpeg', '.mpe', '.m1v', '.m2v', '.vob', '.rm', '.rmvb', '.dv', '.dif',
+  '.tod', '.wtv', '.mxf', '.insv', '.lrv', '.hevc', '.h265', '.av1', '.vvc', '.h266',
 ])
 
 /** @param {string | undefined | null} typeOrName MIME type or file name */

@@ -291,6 +291,34 @@ const (
 	MPEGVideoPreview     VideoPreviewType = "mpeg"
 	F4VVideoPreview      VideoPreviewType = "f4v"
 	OGVVideoPreview      VideoPreviewType = "ogv"
+	MTSVideoPreview      VideoPreviewType = "mts"
+	M2TVideoPreview      VideoPreviewType = "m2t"
+	DivXVideoPreview     VideoPreviewType = "divx"
+	QTVideoPreview       VideoPreviewType = "qt"
+	MoovVideoPreview     VideoPreviewType = "moov"
+	MP4VVideoPreview     VideoPreviewType = "mp4v"
+	MPG4VideoPreview     VideoPreviewType = "mpg4"
+	MPEG4VideoPreview    VideoPreviewType = "mpeg4"
+	INSVVideoPreview     VideoPreviewType = "insv"
+	LRVVideoPreview      VideoPreviewType = "lrv"
+	HEVCVideoPreview     VideoPreviewType = "hevc"
+	H265VideoPreview     VideoPreviewType = "h265"
+	AV1VideoPreview      VideoPreviewType = "av1"
+	VVCVideoPreview      VideoPreviewType = "vvc"
+	H266VideoPreview     VideoPreviewType = "h266"
+	OGMVideoPreview      VideoPreviewType = "ogm"
+	TODVideoPreview      VideoPreviewType = "tod"
+	WTVVideoPreview      VideoPreviewType = "wtv"
+	MXFVideoPreview      VideoPreviewType = "mxf"
+	RMVideoPreview       VideoPreviewType = "rm"
+	RMVBVideoPreview     VideoPreviewType = "rmvb"
+	DVVideoPreview       VideoPreviewType = "dv"
+	DIFVideoPreview      VideoPreviewType = "dif"
+	M1VVideoPreview      VideoPreviewType = "m1v"
+	M2VVideoPreview      VideoPreviewType = "m2v"
+	MPEVideoPreview      VideoPreviewType = "mpe"
+	ThreeGPPVideoPreview VideoPreviewType = "3gpp"
+	ThreeGP2VideoPreview VideoPreviewType = "3gp2"
 )
 
 func (v VideoPreviewType) String() string {
@@ -317,6 +345,34 @@ var AllVideoPreviewTypes = []VideoPreviewType{
 	MPEGVideoPreview,
 	F4VVideoPreview,
 	OGVVideoPreview,
+	MTSVideoPreview,
+	M2TVideoPreview,
+	DivXVideoPreview,
+	QTVideoPreview,
+	MoovVideoPreview,
+	MP4VVideoPreview,
+	MPG4VideoPreview,
+	MPEG4VideoPreview,
+	INSVVideoPreview,
+	LRVVideoPreview,
+	HEVCVideoPreview,
+	H265VideoPreview,
+	AV1VideoPreview,
+	VVCVideoPreview,
+	H266VideoPreview,
+	OGMVideoPreview,
+	TODVideoPreview,
+	WTVVideoPreview,
+	MXFVideoPreview,
+	RMVideoPreview,
+	RMVBVideoPreview,
+	DVVideoPreview,
+	DIFVideoPreview,
+	M1VVideoPreview,
+	M2VVideoPreview,
+	MPEVideoPreview,
+	ThreeGPPVideoPreview,
+	ThreeGP2VideoPreview,
 }
 
 type LogConfig struct {

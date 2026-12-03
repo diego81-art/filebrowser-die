@@ -197,7 +197,13 @@ const previewAllowed = computed(() => {
 const hasPreviewImage = computed(() => previewAllowed.value && imageState.value !== "error");
 const imageDisplaySrc = computed(() => (imageState.value === "loaded" ? imageBlobUrl.value : null));
 
-const VIDEO_EXTENSIONS = new Set([".mp4", ".mov", ".webm", ".mkv", ".avi", ".m4v", ".flv", ".wmv"]);
+const VIDEO_EXTENSIONS = new Set([
+  ".mp4", ".m4v", ".mp4v", ".mpg4", ".mpeg4", ".mov", ".moov", ".qt",
+  ".mkv", ".mk3d", ".webm", ".avi", ".divx", ".wmv", ".asf", ".flv", ".f4v",
+  ".mts", ".m2ts", ".m2t", ".3gp", ".3gpp", ".3g2", ".3gp2", ".ogv", ".ogm",
+  ".mpg", ".mpeg", ".mpe", ".m1v", ".m2v", ".vob", ".rm", ".rmvb", ".dv", ".dif",
+  ".tod", ".wtv", ".mxf", ".insv", ".lrv", ".hevc", ".h265", ".av1", ".vvc", ".h266",
+]);
 const isVideo = computed(() => {
   if (typeInfo.value.simpleType === "video") return true;
   const dot = props.filename.lastIndexOf(".");

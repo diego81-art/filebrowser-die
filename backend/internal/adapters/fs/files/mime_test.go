@@ -12,9 +12,19 @@ func TestVideoContainerExtensionsAreRegisteredAsVideo(t *testing.T) {
 		".wmv": "video/x-ms-wmv",
 		".3gp": "video/3gpp",
 		".3g2": "video/3gpp2",
-		".mp4": "video/mp4",
-		".avi": "video/x-msvideo",
-		".mkv": "video/x-matroska",
+		".mp4":  "video/mp4",
+		".avi":  "video/x-msvideo",
+		".mkv":  "video/x-matroska",
+		".mts":  "video/mp2t",
+		".m2ts": "video/mp2t",
+		".insv": "video/mp4",
+		".lrv":  "video/mp4",
+		".hevc": "video/hevc",
+		".h265": "video/hevc",
+		".av1":  "video/av1",
+		".mxf":  "video/mxf",
+		".rmvb": "video/vnd.rn-realvideo",
+		".wtv":  "video/x-ms-wtv",
 	}
 	for ext, want := range tests {
 		got := mime.TypeByExtension(ext)

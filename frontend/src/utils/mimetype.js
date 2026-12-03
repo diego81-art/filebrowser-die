@@ -95,7 +95,13 @@ const TYPE_TABLE = [
   {
     mimeTypes: ["application/vnd.google-apps.video"],
     prefix: "video/",
-    extensions: [".mp4", ".mkv", ".mov", ".avi", ".webm", ".flv", ".wmv", ".m4v"],
+    extensions: [
+      ".mp4", ".m4v", ".mp4v", ".mpg4", ".mpeg4", ".mov", ".moov", ".qt",
+      ".mkv", ".mk3d", ".webm", ".avi", ".divx", ".wmv", ".asf", ".flv", ".f4v",
+      ".mts", ".m2ts", ".m2t", ".3gp", ".3gpp", ".3g2", ".3gp2", ".ogv", ".ogm",
+      ".mpg", ".mpeg", ".mpe", ".m1v", ".m2v", ".vob", ".rm", ".rmvb", ".dv", ".dif",
+      ".tod", ".wtv", ".mxf", ".insv", ".lrv", ".hevc", ".h265", ".av1", ".vvc", ".h266",
+    ],
     classes: "blue-icons material-symbols-outlined",
     materialSymbol: "movie",
     simpleType: "video",
