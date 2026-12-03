@@ -310,7 +310,7 @@ export default {
       disableShareCard: false,
       disableSidebar: false,
       enforceDarkLightMode: "default",
-      viewMode: "normal",
+      viewMode: "icons",
       enableOnlyOffice: false,
       shareType: "normal",
       disableLoginOption: false,
@@ -617,7 +617,7 @@ export default {
           this.disableShareCard = this.link.disableShareCard || false;
           this.disableSidebar = this.link.disableSidebar || false;
           this.enforceDarkLightMode = this.link.enforceDarkLightMode || "default";
-          this.viewMode = this.link.viewMode || "normal";
+          this.viewMode = this.link.viewMode || "icons";
           this.enableOnlyOffice = this.link.enableOnlyOffice || false;
           this.shareType = this.link.shareType || "normal";
           this.disableLoginOption = this.link.disableLoginOption || false;
@@ -910,7 +910,7 @@ export default {
       this.disableShareCard = link.disableShareCard || false;
       this.disableSidebar = link.disableSidebar || false;
       this.enforceDarkLightMode = link.enforceDarkLightMode || "default";
-      this.viewMode = link.viewMode || "normal";
+      this.viewMode = link.viewMode || "icons";
       this.enableOnlyOffice = link.enableOnlyOffice || false;
       this.shareType = link.shareType || "normal";
       this.disableLoginOption = link.disableLoginOption || false;

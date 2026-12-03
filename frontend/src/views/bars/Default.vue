@@ -952,6 +952,21 @@ header {
   user-select: none;
 }
 
+header :deep(.action.button) {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+header :deep(.action.button i) {
+  font-size: 26px;
+  padding: 0;
+  line-height: 1;
+}
+
 @media (width <= 768px) {
   .search-bar-container {
     min-width: 0;
@@ -966,15 +981,12 @@ header {
   }
 
   header :deep(.action.button) {
-    min-width: 36px;
-    min-height: 36px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    min-width: 38px;
+    min-height: 38px;
   }
 
   header :deep(.action.button i) {
-    font-size: 20px;
+    font-size: 26px;
   }
 }
 
@@ -1021,14 +1033,16 @@ header.multi-select-header {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 36px;
-  min-height: 36px;
-  padding: 0.3em;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
   border-radius: 50%;
 }
 
 .multi-select-close i {
-  font-size: 20px;
+  font-size: 26px;
+  padding: 0;
+  line-height: 1;
 }
 
 /* Quick View Switcher (Popover on desktop, Bottom-Sheet on mobile) */
@@ -1162,7 +1176,9 @@ header.multi-select-header {
 }
 
 .multi-select-actions .action.button i {
-  font-size: 20px;
+  font-size: 26px;
+  padding: 0;
+  line-height: 1;
 }
 
 .view-switcher-slider-row input[type="range"] {

@@ -440,6 +440,8 @@ export default {
           );
           if (Number.isFinite(savedShareGallerySize) && savedShareGallerySize >= 1 && savedShareGallerySize <= 9) {
             state.user.gallerySize = savedShareGallerySize;
+          } else {
+            state.user.gallerySize = 4;
           }
         } catch { /* ignore */ }
         mutations.setShareInfo(shareInfo);

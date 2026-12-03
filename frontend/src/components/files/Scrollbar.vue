@@ -15,17 +15,9 @@
         @mousedown="startDrag"
         @touchstart.passive="startDrag"
       >
-        <div v-if="isNotListing" class="thumb-letters">
-          <hr />
+        <div class="thumb-letters no-select">
+          <i class="material-symbols">unfold_more</i>
         </div>
-        <div v-else class="thumb-letters no-select">
-          <i class="material-symbols" :class="{ 'primary-icons': thumbIcon === 'push_pin' || isFolder }">
-            {{ thumbIcon }}
-          </i>
-        </div>
-      </div>
-      <div :class="{ hidden: isNotListing }" class="thumb-section-id no-select" ref="sectionId">
-        <span>{{ letter() }}</span>
       </div>
     </div>
   </div>
@@ -75,16 +67,8 @@ export default {
     isNotListing() {
       return getters.currentView() !== "listingView";
     },
-    isFolder() {
-      return this.category() === "folders";
-    },
     eventTheme() {
       return getters.eventTheme();
-    },
-    thumbIcon() {
-      const category = this.category();
-      if (category === 'pinned') return 'push_pin';
-      return this.isFolder ? 'folder' : 'description';
     },
     showScrollbar() {
       if (this.forceEnabled) return true;
@@ -104,12 +88,6 @@ export default {
       const content = this.$refs.wrapper;
       this.updateThumbPosition(content.scrollTop);
       this.updateScrollableContent();
-    },
-    category() {
-      return state.listing.category;
-    },
-    letter() {
-      return state.listing.letter;
     },
     handleMouseEnter() {
       if (!this.showScrollbar || !this.canScroll) return;
@@ -152,7 +130,6 @@ export default {
       const content = this.$refs.wrapper;
       const scrollbar = this.$refs.scrollbar;
       const thumb = this.$refs.thumb;
-      const sectionId = this.$refs.sectionId;
       const scrollableHeight = content.scrollHeight - content.clientHeight;
       if (scrollableHeight <= 0) return;
       const scrollRatio = scrollTop / scrollableHeight;
@@ -161,7 +138,6 @@ export default {
       const thumbPosition = scrollRatio * maxThumbTop;
 
       thumb.style.transform = `translateY(${thumbPosition}px)`;
-      sectionId.style.transform = `translateY(${thumbPosition}px)`;
     },
     handleScroll() {
       if (!this.isReady) return;
@@ -357,6 +333,8 @@ export default {
 .thumb {
   right: -5em;
   display: none;
+  background-color: var(--panel-bg);
+  backdrop-filter: var(--panel-blur);
   border: var(--borderWidth) solid var(--background);
   position: fixed;
   top: 4em;
@@ -383,30 +361,9 @@ export default {
   pointer-events: none;
 }
 
-.thumb-section-id {
-  top: 5.5em;
-  right: 3em;
-  width: 3em;
-  height: 2.75em;
-  border-radius: 3em;
-  font-size: 1em;
-  justify-content: center;
-  align-items: center;
-  pointer-events: none;
-  transition: opacity 0.2s;
-  position: fixed;
-  display: none;
-  z-index: 1001;
-}
-
-.thumb, .thumb-section-id {
-  background-color: var(--panel-bg);
-  backdrop-filter: var(--panel-blur);
-  border: var(--borderWidth) solid var(--background);
-}
-
-.custom-scrollbar.visible .thumb-section-id {
-  display: flex;
+.thumb-letters i {
+  font-size: 1.45em;
+  line-height: 1;
 }
 
 </style>

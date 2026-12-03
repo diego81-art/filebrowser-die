@@ -45,7 +45,7 @@ export function useListingLayout(options: { container?: Ref<HTMLElement | null> 
 
       if (getters.isMobile()) {
         const minWidth =
-          size <= 1 ? 68 : size <= 2 ? 84 : size <= 3 ? 102 : size <= 4 ? 122 : size <= 7 ? 140 + (size - 5) * 20 : 220;
+          size <= 1 ? 68 : size <= 2 ? 84 : size <= 3 ? 98 : size <= 4 ? 108 : size <= 7 ? 140 + (size - 5) * 20 : 220;
         const mobileHeight = size <= 4 ? minWidth : 110 + (size * 16);
         styles["--gallery-mobile-min-width"] = `${minWidth}px`;
         styles["--item-width"] = `${minWidth}px`;

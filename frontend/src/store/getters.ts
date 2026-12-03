@@ -151,6 +151,9 @@ export const getters = {
     if (isShare && state.shareInfo?.viewMode) {
       return state.shareInfo.viewMode;
     }
+    if (isShare) {
+      return "icons";
+    }
     // Priority 4: Use user's default viewMode
     return state.user?.viewMode || "icons";
   },
