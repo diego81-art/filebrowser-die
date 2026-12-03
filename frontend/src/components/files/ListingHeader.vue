@@ -16,21 +16,6 @@
     </p>
 
     <p
-      :class="{ active: sizeSorted }"
-      class="size"
-      role="button"
-      tabindex="0"
-      @click="sort('size')"
-      @keydown.enter.prevent="sort('size')"
-      @keydown.space.prevent="sort('size')"
-      :title="$t('files.sortBySize')"
-      :aria-label="$t('files.sortBySize')"
-    >
-      <i class="material-symbols">{{ sizeIcon }}</i>
-      <span>{{ $t("general.size") }}</span>
-    </p>
-
-    <p
       :class="{ active: modifiedSorted }"
       class="modified"
       role="button"
@@ -75,6 +60,21 @@
     >
       <i class="material-symbols">{{ createdIcon }}</i>
       <span>{{ $t("files.creationTime") }}</span>
+    </p>
+
+    <p
+      :class="{ active: sizeSorted }"
+      class="size"
+      role="button"
+      tabindex="0"
+      @click="sort('size')"
+      @keydown.enter.prevent="sort('size')"
+      @keydown.space.prevent="sort('size')"
+      :title="$t('files.sortBySize')"
+      :aria-label="$t('files.sortBySize')"
+    >
+      <i class="material-symbols">{{ sizeIcon }}</i>
+      <span>{{ $t("general.size") }}</span>
     </p>
 
     <p

@@ -69,10 +69,10 @@
       <p v-else class="name">
         <span :title="nameTitle">{{ displayName }}</span>
       </p>
-      <p class="size" :data-order="humanSize">{{ humanSize }}</p>
       <p class="modified" @mouseenter="setModifiedTitle"><time :datetime="modified">{{ formattedTime }}</time></p>
       <p v-if="showKindColumn" class="kind">{{ kindLabel }}</p>
       <p v-if="showCreatedColumn" class="created" @mouseenter="setCreatedTitle">{{ formattedCreatedTime }}</p>
+      <p class="size" :data-order="humanSize">{{ humanSize }}</p>
       <p v-if="hasDuration" class="duration">{{ formattedDuration }}</p>
     </div>
     <div v-if="isPinned && !isListMode && !inlinePin" class="pin-icon-wrapper">
@@ -406,9 +406,13 @@ export default {
     },
     // Computed properties for display values - Vue caches these automatically!
     humanSize() {
-      return this.type === "invalid_link"
-        ? "invalid link"
-        : getHumanReadableFilesize(this.size);
+      if (this.type === "invalid_link") {
+        return "invalid link";
+      }
+      if (!Number.isFinite(this.size)) {
+        return "";
+      }
+      return getHumanReadableFilesize(this.size);
     },
     formattedTime() {
       return getters.getTime(this.modified);

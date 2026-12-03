@@ -6,38 +6,63 @@
     --listing-col-modified: 8rem;
   }
 
-  /* .name-related rules, ordered by ascending specificity */
-  .list .listing-item .name {
-    width: 50%;
-  }
-  .compact .listing-item .name {
-    width: 42%;
-    padding-left: 0.5em;
-  }
   .listing-item-header .duration,
   .listing-item-header .kind,
   .listing-item-header .created {
     display: none !important;
   }
-  .list .listing-item .text .name,
-  .list .listing-item .text .modified,
-  .list .listing-item .text .size,
-  .list .listing-item .text .duration {
+  .listing-items.list .listing-item .text,
+  .listing-items.compact .listing-item .text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.5em;
+    row-gap: 0.1em;
+    padding: 0.3em 0.5em;
+    width: 100%;
+    line-height: 1.2;
+  }
+  .listing-items.list .listing-item .text .name,
+  .listing-items.compact .listing-item .text .name {
+    flex: 0 0 100%;
     width: 100% !important;
-  }
-  .list .listing-item .text .modified,
-  .list .listing-item .text .size,
-  .listing-items .listing-item .text .name {
-    font-size: 0.95em;
-  }
-  .listing-items .listing-item .text .size,
-  .listing-items .listing-item .text .modified {
-    font-size: 0.8em;
-    opacity: 0.8;
-  }
-  .list .listing-item .text .duration {
     padding-left: 0;
-    padding-right: 1em;
+    font-size: 0.92em;
+  }
+  .listing-items.list .listing-item .text .modified,
+  .listing-items.list .listing-item .text .size,
+  .listing-items.list .listing-item .text .duration,
+  .listing-items.compact .listing-item .text .modified,
+  .listing-items.compact .listing-item .text .size,
+  .listing-items.compact .listing-item .text .duration {
+    display: inline-block !important;
+    width: auto !important;
+    padding-left: 0;
+    padding-right: 0;
+    text-align: left;
+    font-size: 0.78em;
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+  .listing-items.list .listing-item .text .size:empty,
+  .listing-items.list .listing-item .text .duration:empty,
+  .listing-items.compact .listing-item .text .size:empty,
+  .listing-items.compact .listing-item .text .duration:empty {
+    display: none !important;
+  }
+  .listing-items.list .listing-item .text .modified:not(:empty) ~ .size:not(:empty)::before,
+  .listing-items.compact .listing-item .text .modified:not(:empty) ~ .size:not(:empty)::before,
+  .listing-items.list .listing-item .text :is(.modified, .size):not(:empty) ~ .duration:not(:empty)::before,
+  .listing-items.compact .listing-item .text :is(.modified, .size):not(:empty) ~ .duration:not(:empty)::before {
+    content: "·";
+    margin-right: 0.5em;
+    opacity: 0.65;
+  }
+  .listing-items.list .listing-item .text .created,
+  .listing-items.list .listing-item .text .kind,
+  .listing-items.compact .listing-item .text .created,
+  .listing-items.compact .listing-item .text .kind {
+    display: none !important;
   }
   #listingView .header .name {
     width: 50%;
@@ -46,27 +71,6 @@
   /* Other mobile styles */
   .compact .listing-item > div:not(.item-select-checkbox):first-of-type {
     width: unset !important;
-  }
-  .list .listing-item .text {
-    flex-direction: column;
-    align-items: flex-start !important;
-    padding-left: 0.5em;
-    width: 100%;
-    line-height: 1.15;
-    gap: 1px;
-  }
-  .list .listing-item .text .created,
-  .list .listing-item .text .kind,
-  .list .listing-item .text .size,
-  .list .listing-item .text .modified,
-  .compact .listing-item .text .created,
-  .compact .listing-item .text .kind,
-  .compact .listing-item .text .duration,
-  .compact .listing-item .text .size,
-  .compact .listing-item .text .modified,
-  .normal .listing-item .text .size,
-  .normal .listing-item .text .modified {
-    display: none !important;
   }
   body {
     padding-bottom: 5em;
