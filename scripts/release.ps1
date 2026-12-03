@@ -6,11 +6,12 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 $VersionFile = Join-Path $Root "VERSION"
 
+$utf8NoBom = New-Object System.Text.UTF8Encoding $false
 if (-not (Test-Path $VersionFile)) {
-  "1.0.1" | Set-Content -Path $VersionFile -Encoding UTF8
+  [System.IO.File]::WriteAllText($VersionFile, "1.0.1", $utf8NoBom)
 }
 
-$current = (Get-Content -Path $VersionFile -Raw).Trim()
+$current = (Get-Content -Path $VersionFile -Raw).Trim([char]0xFEFF).Trim()
 if ($current -match '^(\d+)\.(\d+)\.(\d+)$') {
   $major = [int]$Matches[1]
   $minor = [int]$Matches[2]
@@ -22,7 +23,7 @@ if ($current -match '^(\d+)\.(\d+)\.(\d+)$') {
 }
 
 Set-Location $Root
-Set-Content -Path $VersionFile -Value $next -Encoding UTF8 -NoNewline
+[System.IO.File]::WriteAllText($VersionFile, $next, $utf8NoBom)
 
 Write-Host "Versione aggiornata: $current -> $next" -ForegroundColor Cyan
 

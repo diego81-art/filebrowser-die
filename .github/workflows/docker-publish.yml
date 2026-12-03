@@ -20,7 +20,7 @@ jobs:
       - name: Read app version
         id: version
         run: |
-          APP_VERSION="$(tr -d '[:space:]' < VERSION)"
+          APP_VERSION="$(tr -cd '0-9A-Za-z._-' < VERSION)"
           if [ -z "$APP_VERSION" ]; then
             APP_VERSION="1.0.1"
           fi
