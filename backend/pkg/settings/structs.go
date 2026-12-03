@@ -317,8 +317,8 @@ const (
 	M1VVideoPreview      VideoPreviewType = "m1v"
 	M2VVideoPreview      VideoPreviewType = "m2v"
 	MPEVideoPreview      VideoPreviewType = "mpe"
-	ThreeGPPVideoPreview VideoPreviewType = "3gpp"
-	ThreeGP2VideoPreview VideoPreviewType = "3gp2"
+	ThreeGPPVideoPreview  VideoPreviewType = "3gpp"
+	ThreeGPP2VideoPreview VideoPreviewType = "3gp2"
 )
 
 func (v VideoPreviewType) String() string {
@@ -372,7 +372,7 @@ var AllVideoPreviewTypes = []VideoPreviewType{
 	M2VVideoPreview,
 	MPEVideoPreview,
 	ThreeGPPVideoPreview,
-	ThreeGP2VideoPreview,
+	ThreeGPP2VideoPreview,
 }
 
 type LogConfig struct {
