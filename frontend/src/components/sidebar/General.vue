@@ -49,15 +49,6 @@
       </div>
     </div>
 
-    <!-- Sidebar file actions -->
-    <transition v-if="shareInfo.shareType !== 'upload'" :css="false" @enter="collapseEnter" @leave="collapseLeave">
-      <div v-if="showFileActions" class="card-wrapper">
-        <button type="button" @click="openContextMenu" aria-label="File-Actions" data-testid="file-actions-button" class="action file-actions">
-          <i class="material-symbols">add</i>
-          {{ $t("sidebar.fileActions") }}
-        </button>
-      </div>
-    </transition>
     <!-- Hidden marker for tests to detect when file actions should be available -->
     <div v-if="isDataLoaded && isListingView && shareInfo.shareType !== 'upload'"
          data-testid="file-actions-ready"
@@ -81,7 +72,6 @@ import {
 import SidebarLinks from "./Links.vue";
 import { url } from "@/utils/index.ts";
 import { normalizeDarkMode } from "@/utils/theme.js";
-import { collapseEnter, collapseLeave } from "@/utils/transitions.ts";
 
 export default {
   name: "SidebarGeneral",
@@ -115,6 +105,9 @@ export default {
     },
     isAdvancedSearch: () => getters.currentTool()?.component === "AdvancedSearch",
     showFileActions() {
+      if (state.req?.isVolumesHome) {
+        return false;
+      }
       // Advanced search offers the actions for the selected results (not create), so it doesn't depend on create permissions.
       if (this.isAdvancedSearch) {
         return !state.user?.hideSidebarFileActions && !getters.isShare();
@@ -240,8 +233,6 @@ export default {
       }
       await logout(sharePath);
     },
-    collapseEnter,
-    collapseLeave,
     showTooltip(event, text) {
       if (text) {
         showHoverTooltip(text, event);
@@ -380,6 +371,46 @@ button.action {
   display: flex !important;
   align-items: center;
   justify-content: center;
+}
+
+@media (width <= 768px) {
+  .headline-card {
+    padding: 0.45em 0.6em !important;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35em 0.5em;
+    flex-shrink: 0;
+  }
+
+  .headline-card > .user-card {
+    width: 100%;
+    padding-bottom: 0 !important;
+  }
+
+  .headline-card > .card-wrapper:not(.user-card) {
+    flex: 1 1 auto;
+    flex-direction: row !important;
+  }
+
+  .headline-card .quick-toggles {
+    justify-content: flex-start;
+    gap: 0.4em;
+    padding-bottom: 0 !important;
+  }
+
+  .headline-card .quick-toggles div i {
+    font-size: 1.35em;
+    padding: 0.22em;
+  }
+
+  .headline-card .file-actions {
+    margin-top: 0 !important;
+    padding: 0.22em 0.6em !important;
+    min-height: 2.1em;
+    font-size: 0.9em;
+    white-space: nowrap;
+  }
 }
 
 .extra-padding {

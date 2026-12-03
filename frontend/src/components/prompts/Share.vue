@@ -1,5 +1,5 @@
 <template>
-  <div class="card-content">
+  <div class="card-content share-prompt-content">
     <!-- Warning banner for missing path when editing a share -->
     <div v-if="!pathExists && isEditMode && !isEditingPath" class="warning-banner">
       <i class="material-symbols">warning</i>
@@ -81,7 +81,7 @@
             <button
               type="button"
               class="action"
-              @click.stop="copyToClipboard(row.shareURL)"
+              @click.stop="copyToClipboard(getShareUrl(row))"
               :aria-label="$t('buttons.copyToClipboard')"
               :title="$t('buttons.copyToClipboard')"
             >
@@ -94,7 +94,7 @@
               :disabled="row.shareType === 'upload'"
               class="action"
               v-if="row.downloadURL"
-              @click.stop="copyToClipboard(row.downloadURL)"
+              @click.stop="copyToClipboard(getDownloadUrl(row))"
               :aria-label="$t('buttons.copyDownloadLinkToClipboard')"
               :title="$t('buttons.copyDownloadLinkToClipboard')"
             >
@@ -123,7 +123,6 @@
           <input
             v-if="unit !== 'permanent'"
             class="form-grow input flat-right"
-            v-focus
             type="number"
             max="2147483647"
             min="0"
@@ -222,7 +221,8 @@ import { state, getters, mutations } from "@/store/index.ts";
 import { shareApi } from "@/api/index.js";
 import { copyToClipboard } from "@/utils/clipboard.js";
 import { fromNowSeconds } from "@/utils/moment.ts";
-import { buildItemUrl } from "@/utils/url.js";
+import { buildItemUrl, normalizeShareUrl } from "@/utils/url.js";
+import { globalVars } from "@/utils/constants.ts";
 import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import SettingsTable from "@/components/settings/Table.vue";
 import ActivityViewerButton from "@/components/settings/ActivityViewerButton.vue";
@@ -704,6 +704,13 @@ export default {
       this.allowReplacements = false;
       this.enableOnlyOffice = false;
     },
+    getShareUrl(row) {
+      const fallback = row?.hash ? `${globalVars.baseURL || "/"}public/share/${row.hash}` : "";
+      return normalizeShareUrl(row?.shareURL, fallback);
+    },
+    getDownloadUrl(row) {
+      return normalizeShareUrl(row?.downloadURL);
+    },
     async copyToClipboard(text) {
       await copyToClipboard(text);
     },
@@ -929,8 +936,19 @@ export default {
         // emit event to reload shares in settings view
         eventBus.emit('sharesChanged');
         if (this.links.length === 0) {
-          this.listing = false;
+          const targetPath = this.url;
+          if (Array.isArray(state.req?.items)) {
+            const match = state.req.items.find(
+              (entry) => entry && (entry.path === targetPath || entry.url === targetPath),
+            );
+            if (match) {
+              match.isShared = false;
+            }
+          }
+          mutations.setReload(true);
         }
+        mutations.closeTopPrompt();
+        notify.showSuccessToast(this.$t("share.shareDeleted"), { duration: 2000 });
       } catch (err) {
         console.error(err);
       }
@@ -1177,9 +1195,51 @@ export default {
 </script>
 
 <style scoped>
+.share-prompt-content {
+  font-size: 0.92em;
+  line-height: 1.35;
+}
+
+.share-prompt-content :deep(p) {
+  margin: 0.45em 0 0.25em;
+  font-size: 0.94em;
+  font-weight: 500;
+}
+
+.share-prompt-content :deep(.searchContext.button) {
+  padding: 0.35em 0.6em;
+  font-size: 0.88em;
+  margin-bottom: 0.25em;
+  line-height: 1.3;
+}
+
+.share-prompt-content :deep(.form-flex-group) {
+  margin-bottom: 0.25em;
+}
+
+.share-prompt-content :deep(.input),
+.share-prompt-content :deep(select.input) {
+  padding: 0.42em 0.6em;
+  font-size: 0.94em;
+}
+
+.share-prompt-content :deep(.settings-items) {
+  gap: 0.35em;
+  margin-top: 0.35em !important;
+}
+
+.share-prompt-content :deep(.preference-field-block) {
+  margin-bottom: 0.35em;
+}
+
+.share-prompt-content :deep(.item) {
+  padding-top: 0.3em;
+  padding-bottom: 0.3em;
+}
+
 .customize-sidebar-links-button {
   width: 100%;
-  margin-top: 0.5em;
+  margin-top: 0.35em;
   display: flex;
   align-items: center;
   justify-content: center;

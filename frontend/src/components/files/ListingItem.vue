@@ -101,7 +101,6 @@ import { globalVars } from "@/utils/constants.ts";
 import downloadFiles from "@/utils/download.js";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import { getKindKey } from "@/utils/mimetype.js";
-import { isTextPreviewableType } from "@/utils/textPreview.ts";
 import { hasCachedThumbnailBlob } from "@/utils/cache/imageCache.ts";
 import { formatDuration } from "@/utils/files.js";
 import { getObjectProperty } from '@/utils/object.js';
@@ -141,7 +140,7 @@ const showCreationDateColumnValue = computed(() => isListModeValue.value && stat
  * Mirrors the source/modified/size the Icon uses for its cache lookups.
  */
 function hasCachedThumbnail(item) {
-  if (!item.hasPreview || !item.path || !globalVars.enableThumbs) {
+  if (!item.hasPreview || !item.path || !globalVars.enableThumbs || item.type === "directory") {
     return false;
   }
   const source = getters.isShare() ? state.shareInfo?.hash : (item.source || state.req?.source);
@@ -315,6 +314,9 @@ export default {
       return viewModeValue.value === "gallery" || viewModeValue.value === "icons";
     },
     hideGalleryText() {
+      if (this.isDir) {
+        return false;
+      }
       return this.galleryView && (viewModeValue.value === "icons" || (state.user?.gallerySize ?? 5) <= 4);
     },
     quickDownloadEnabled() {
@@ -367,7 +369,7 @@ export default {
       return true;
     },
     thumbnailUrl() {
-      if (!globalVars.enableThumbs) {
+      if (!globalVars.enableThumbs || this.isDir || this.type === "directory") {
         return "";
       }
 
@@ -393,33 +395,8 @@ export default {
       return resourcesApi.getPreviewURL(this.source || state.req?.source, previewPath, this.modified);
     },
     textPreviewUrl() {
-      // The text preview endpoint is JSON, not an image, so it needs its own URL.
-      // Reuse the same path resolution as thumbnailUrl so duplicates/FileTree work.
-      if (!globalVars.enableThumbs) {
-        return "";
-      }
-      // Only text-previewable names have a preview; other items must never build a URL
-      // (a DuplicateFinder row can pass a text-like name with no source).
-      if (!isTextPreviewableType(this.type)) {
-        return "";
-      }
-      let previewPath;
-      if (this.path) {
-        previewPath = this.path;
-      } else if (state.req?.path && this.name) {
-        previewPath = url.joinPath(state.req.path, this.name);
-      } else {
-        return "";
-      }
-      // getTextPreviewURL throws without a source; return "" so the icon falls back.
-      const source = this.source || state.req?.source;
-      if (this.forceFilesApi) {
-        return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
-      }
-      if (getters.isShare()) {
-        return resourcesApi.getTextPreviewURLPublic(previewPath);
-      }
-      return source ? resourcesApi.getTextPreviewURL(source, previewPath) : "";
+      // Keep crisp file icons for text/config files (.txt, Caddyfile, etc.) instead of inline text snippets.
+      return "";
     },
     isClickable() {
       return this.clickable;
@@ -1055,12 +1032,17 @@ export default {
 
 /* Multi-select compact circular checkbox (only rendered when state.multiple is active) */
 .item-select-checkbox {
-  flex-shrink: 0;
+  flex: 0 0 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 22px;
   height: 22px;
+  min-width: 22px;
+  max-width: 22px;
+  min-height: 22px;
+  max-height: 22px;
+  aspect-ratio: 1 / 1;
   margin-right: 0.45em;
   border-radius: 50%;
   border: 1.5px solid var(--textSecondary);
@@ -1074,7 +1056,15 @@ export default {
 
 .listing-items.list .item-select-checkbox,
 .listing-items.compact .item-select-checkbox {
-  margin-left: 0.45em;
+  flex: 0 0 18px;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px;
+  max-width: 18px;
+  min-height: 18px;
+  max-height: 18px;
+  aspect-ratio: 1 / 1;
+  margin: 0 0.45em;
 }
 
 .item-select-checkbox.checked {
@@ -1084,7 +1074,7 @@ export default {
 }
 
 .item-select-checkbox i {
-  font-size: 14px !important;
+  font-size: 13px !important;
   font-weight: 700;
   line-height: 1;
   margin: 0;

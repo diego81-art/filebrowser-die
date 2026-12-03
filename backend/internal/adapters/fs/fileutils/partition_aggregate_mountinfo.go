@@ -41,6 +41,21 @@ func (e *mountEntry) capacityKey() string {
 	}
 }
 
+// isIgnoredNestedFSType reports stacked/virtual/container filesystems that should
+// never be summed as separate physical disks under a mounted source root (e.g. Docker
+// overlay2 mounts living inside /volume1/docker each report the full underlying disk).
+func isIgnoredNestedFSType(fstype string) bool {
+	switch fstype {
+	case "overlay", "overlayfs", "proc", "sysfs", "devtmpfs", "devpts",
+		"cgroup", "cgroup2", "nsfs", "autofs", "mqueue", "hugetlbfs",
+		"debugfs", "tracefs", "securityfs", "pstore", "fusectl",
+		"configfs", "bpf", "rpc_pipefs", "squashfs", "ramfs":
+		return true
+	default:
+		return false
+	}
+}
+
 // mountGroupsFromMountinfo selects the mounts contributing capacity for root:
 // the filesystem that owns root, plus nested mounts under root, grouped by
 // capacity key. ZFS snapshot mounts are excluded.
@@ -111,6 +126,9 @@ func mountGroupsFromMountinfo(mountinfo string, root string) ([]mountGroup, erro
 			continue
 		}
 		if isZFSType(e.fstype) && isZFSSnapshotMount(e.source, mp) {
+			continue
+		}
+		if mp != root && isIgnoredNestedFSType(e.fstype) {
 			continue
 		}
 		addPath(e, mp)

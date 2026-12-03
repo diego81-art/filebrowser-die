@@ -17,7 +17,6 @@ import Files from "@/views/Files.vue";
 import Layout from "@/views/Layout.vue";
 import Login from "@/views/Login.vue";
 import Settings from "@/views/Settings.vue";
-import Tools from "@/views/Tools.vue";
 
 const t = i18n.global.t.bind(i18n.global);
 
@@ -87,19 +86,8 @@ const routes: RouteRecordRaw[] = [
     ],
   },
   {
-    path: "/tools/:toolName?",
-    name: "Tools",
-    component: Layout,
-    meta: {
-      requiresAuth: true,
-    },
-    children: [
-      {
-        path: "",
-        name: "ChildTool",
-        component: Tools,
-      },
-    ],
+    path: "/tools/:pathMatch(.*)*",
+    redirect: "/files/",
   },
   {
     path: "/settings",
@@ -192,8 +180,12 @@ router.beforeResolve(async (to, from) => {
     }
   }
 
-  // Clear any popup previews when navigating
+  // Clear any popup previews and residual selection when navigating between paths
   mutations.setPreviewSource("");
+  if (to.path !== from.path) {
+    mutations.resetSelected();
+    mutations.setMultiple(false);
+  }
 
   const title = titles()[to.name as string] || String(to.name || '');
   document.title = `${globalVars.name} - ${title}`;

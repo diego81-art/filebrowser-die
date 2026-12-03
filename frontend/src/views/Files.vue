@@ -14,7 +14,7 @@
 
 <script>
 import { createAsyncComponent } from "@/utils/asyncComponent.js";
-import { resourcesApi, shareApi, mediaApi } from "@/api/index.js";
+import { resourcesApi, shareApi, mediaApi, settingsApi } from "@/api/index.js";
 import Errors from "@/views/Errors.vue";
 import Preview from "@/views/files/Preview.vue";
 import ListingView from "@/views/files/ListingView.vue";
@@ -208,6 +208,9 @@ export default {
     reload() {
       return state.reload;
     },
+    sourcesInfoKeys() {
+      return Object.keys(state.sources.info || {}).join("|");
+    },
     moveWithSidebar() {
       const style = {
         width: `${this.loadingProgress}%`,
@@ -253,12 +256,19 @@ export default {
   },
   watch: {
     $route() {
+      mutations.resetSelected();
+      mutations.setMultiple(false);
       syncEventTheme(getters.eventTheme() === "halloween");
       this.fetchData();
     },
     reload(value) {
       if (value) {
         this.fetchData();
+      }
+    },
+    "sourcesInfoKeys"() {
+      if (!getters.isShare() && removeTrailingSlash(getters.routePath()) === "/files") {
+        this.applyVolumesHomeRequest();
       }
     },
   },
@@ -274,6 +284,43 @@ export default {
     mutations.replaceRequest({}); // Use mutation
   },
   methods: {
+    getAccessibleVolumeNames() {
+      const infoNames = Object.keys(state.sources.info || {});
+      const scopedNames = (state.user?.scopes || [])
+        .map((s) => s?.name)
+        .filter((name) => typeof name === "string" && name.length > 0);
+      if (infoNames.length > 0) {
+        if (scopedNames.length > 0) {
+          const allowed = new Set(scopedNames);
+          const filtered = infoNames.filter((name) => allowed.has(name));
+          if (filtered.length > 0) return filtered;
+        }
+        return infoNames;
+      }
+      return scopedNames;
+    },
+    applyVolumesHomeRequest() {
+      const names = this.getAccessibleVolumeNames();
+      const items = names.map((name, index) => ({
+        index,
+        name,
+        path: "/",
+        source: name,
+        type: "directory",
+        size: 0,
+        modified: "",
+        hasPreview: false,
+      }));
+      document.title = `${globalVars.name} - ${this.$t("general.home", { suffix: "" })}`;
+      mutations.replaceRequest({
+        name: this.$t("general.home", { suffix: "" }),
+        path: "/",
+        source: "",
+        type: "directory",
+        isVolumesHome: true,
+        items,
+      });
+    },
     selectAndScroll(name, replaceSelection = false, select = true) {
       const index = state.req?.items?.findIndex((item) => item.name === name) ?? -1;
       return index !== -1 && selectAndScrollToIndex(index, replaceSelection, select);
@@ -527,23 +574,23 @@ export default {
           mutations.clearShareData();
           const routePath = removeTrailingSlash(getters.routePath());
 
-          // Redirect if multiple sources and user went to /files/
+          // Show all configured Volumes as clickable folders at Home (/files/)
           if (routePath === "/files") {
-            let targetPath = `/${state.sources.current}`;
-            for (const link of state.user?.sidebarLinks || []) {
-              if (link.target.startsWith('/')) {
-                if (!link.category.startsWith('source')) {
-                  continue;
-                }
-                targetPath = `/files/${link.sourceName}${link.target}`;
-                break;
+            mutations.resetSelected();
+            mutations.setMultiple(false);
+            if (Object.keys(state.sources.info || {}).length === 0) {
+              try {
+                const sourceinfo = await settingsApi.sources();
+                if (isStale()) return;
+                mutations.updateSourceInfo(sourceinfo);
+              } catch (err) {
+                console.error("Failed to fetch sources for Home view:", err);
               }
             }
-            // Source named "files" yields targetPath "/files", which is a no-op from /files/.
-            if (removeTrailingSlash(targetPath) === "/files" && state.sources.current) {
-              targetPath = `/files/${encodeURIComponent(state.sources.current)}/`;
-            }
-            void router.push(targetPath);
+            this.applyVolumesHomeRequest();
+            mutations.setLoading("files", false);
+            this.loadingProgress = 100;
+            this.lastPath = state.route.path;
             return;
           }
 
@@ -559,22 +606,23 @@ export default {
 
           if (result.source === "") {
             // No sources available - show a more graceful message instead of error popup
-            this.error = { message: $t("index.noSources") };
+            this.error = { message: this.$t("index.noSources") };
             mutations.replaceRequest({});
             return;
           }
           mutations.resetSelected();
+          mutations.setMultiple(false);
 
           this.loadingProgress = 10;
           const fetchSource = decodeURIComponent(result.source);
           const fetchPath = decodeURIComponent(result.path);
-          // highlight the directory we just left
+          // Scroll back to the directory we just left without selecting it
           const prevReq = state.req;
           if (!wasReload && prevReq?.type === "directory" && prevReq.source === fetchSource) {
             const up = fetchPath.split("/").filter(Boolean);
             const down = (prevReq.path || "").split("/").filter(Boolean);
             if (down.length > up.length && up.every((seg, i) => seg === down[i])) {
-              state.pendingHighlight = { path: `/${down.slice(0, up.length + 1).join("/")}`, source: fetchSource };
+              state.pendingHighlight = { path: `/${down.slice(0, up.length + 1).join("/")}`, source: fetchSource, select: false };
             }
           }
           // Show the last listing of the folder and refresh it in the background

@@ -22,6 +22,7 @@ export default {
   trimSlashes,
   getPublicApiPath,
   resolveRelativePath,
+  normalizeShareUrl,
 };
 
 export function removeLastDir(url) {
@@ -264,6 +265,37 @@ export function buildItemUrl(source, path, includeBaseURL = false) {
 export function buildWebDavUrl(source, path) {
   const encodedItemPath = encodePath(removeLeadingSlash(path));
   return `${globalVars.baseURL}dav/${encodeURIComponent(source)}/${encodedItemPath}`;
+}
+
+/**
+ * Rebuilds a share or direct-download URL on `window.location.origin` so links
+ * generated behind an HTTPS reverse proxy always preserve `https://`, host, and port.
+ */
+export function normalizeShareUrl(rawUrl, fallbackPath = "") {
+  const origin =
+    typeof window !== "undefined" &&
+    window.location?.origin &&
+    window.location.origin !== "null"
+      ? window.location.origin
+      : "";
+  const candidate = typeof rawUrl === "string" ? rawUrl.trim() : "";
+  if (!candidate) {
+    if (!fallbackPath) return "";
+    const cleanPath = fallbackPath.startsWith("/") ? fallbackPath : `/${fallbackPath}`;
+    return origin ? `${origin}${cleanPath}` : cleanPath;
+  }
+  if (!origin) {
+    return candidate;
+  }
+  try {
+    const parsed = new URL(candidate, origin);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return `${origin}${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+  } catch {
+    // Keep original value if URL parsing fails
+  }
+  return candidate;
 }
 
 export function encodedPath(path) {

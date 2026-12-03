@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Delen verwijderd",
     "notice": "Opmerking: wanneer een Share wordt aangemaakt, wordt deze meer blootgesteld aan het publiek en gelden er andere toegangsregels. Als uw Share niet veilig is geconfigureerd, kan iedereen er toegang tot krijgen.",
     "readOnlySourceNotice": "Deze bron is alleen-lezen. Upload shares en rechten om bestanden te wijzigen zijn uitgeschakeld.",
     "disableAnonymous": "Anonieme toegang uitschakelen",

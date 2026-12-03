@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Compartilhamento excluído",
     "notice": "Observação: quando um compartilhamento é criado, ele fica mais exposto ao público e tem regras de acesso diferentes. Se o seu compartilhamento não estiver configurado de forma segura, ele poderá ser acessado por qualquer pessoa.",
     "readOnlySourceNotice": "Essa fonte é somente leitura. Os compartilhamentos de upload e as permissões que modificam arquivos estão desativados.",
     "disableAnonymous": "Desativar o acesso anônimo",

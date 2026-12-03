@@ -1,6 +1,28 @@
 import { notify } from "@/notify/index.ts";
-import { getApiPath, getPublicApiPath } from "@/utils/url.js";
+import { globalVars } from "@/utils/constants.ts";
+import { getApiPath, getPublicApiPath, normalizeShareUrl } from "@/utils/url.js";
 import { adjustedData, fetchJSON, fetchURL } from "./utils.ts";
+
+function normalizeShareRecord(record) {
+  if (!record || typeof record !== "object") {
+    return record;
+  }
+  const normalized = { ...record };
+  const fallbackSharePath = normalized.hash
+    ? `${globalVars.baseURL || "/"}public/share/${normalized.hash}`
+    : "";
+  if (normalized.shareURL || fallbackSharePath) {
+    normalized.shareURL = normalizeShareUrl(normalized.shareURL, fallbackSharePath);
+  }
+  if (normalized.downloadURL) {
+    normalized.downloadURL = normalizeShareUrl(normalized.downloadURL);
+  }
+  return normalized;
+}
+
+function normalizeShareList(items) {
+  return Array.isArray(items) ? items.map(normalizeShareRecord) : items;
+}
 
 
 // ============================================================================
@@ -11,7 +33,8 @@ import { adjustedData, fetchJSON, fetchURL } from "./utils.ts";
 export async function list() {
   try {
   const apiPath = getApiPath("share/list");
-    return await fetchJSON(apiPath);
+    const data = await fetchJSON(apiPath);
+    return normalizeShareList(data);
   } catch (/** @type {any} */ err) {
     notify.showError(err.message || "Error listing shares");
     throw err;
@@ -29,7 +52,7 @@ export async function get(path, source) {
     const params = { path, source };
     const apiPath = getApiPath("share", params);
     const data = await fetchJSON(apiPath);
-    return adjustedData(data);
+    return normalizeShareList(adjustedData(data));
   } catch (/** @type {any} */ err) {
     notify.showError(err.message || "Error fetching data");
     throw err;
@@ -62,10 +85,11 @@ export async function remove(hash) {
 export async function create(bodyObj = {}) {
   try {
     const apiPath = getApiPath("share");
-    return await fetchJSON(apiPath, {
-    method: "POST",
-    body: JSON.stringify(bodyObj),
-  });
+    const data = await fetchJSON(apiPath, {
+      method: "POST",
+      body: JSON.stringify(bodyObj),
+    });
+    return normalizeShareRecord(data);
   } catch (/** @type {any} */ err) {
     notify.showError(err.message || "Error creating share");
     throw err;
@@ -81,11 +105,12 @@ export async function create(bodyObj = {}) {
 export async function updatePath(hash, newPath) {
   try {
     const apiPath = getApiPath("share");
-    return await fetchJSON(apiPath, {
+    const data = await fetchJSON(apiPath, {
       method: "PATCH",
       body: JSON.stringify({ hash, path: newPath }),
       headers: { 'Content-Type': 'application/json' }
     });
+    return normalizeShareRecord(data);
   } catch (/** @type {any} */ err) {
     notify.showError(err.message || "Error updating share path");
     throw err;
@@ -119,7 +144,8 @@ export async function getShareInfoPublic(hash, signal = undefined) {
   try {
     const apiPath = getPublicApiPath('share/info', { hash: hash })
     const response = await fetch(apiPath, signal ? { signal } : undefined)
-    return response.json()
+    const data = await response.json()
+    return normalizeShareRecord(data)
   } catch (err) {
     if (err?.name !== 'AbortError') {
       notify.showError(err.message || 'Error getting share info')

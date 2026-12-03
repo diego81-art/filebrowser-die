@@ -245,17 +245,24 @@ body.rtl .listing-items {
   position: relative;
 }
 
-.listing-items.gallery .listing-item .text {
+.listing-items.gallery .listing-item .text,
+.listing-items.icons .listing-item .text {
   color: white;
-  text-shadow: 0 0 2px black;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 85%);
   pointer-events: none;
-  font-weight: 700;
+  font-weight: 600;
   position: absolute;
-  z-index: 1;
+  z-index: 2;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 1em;
+  padding: 1.1em 0.5em 0.45em;
+  background: linear-gradient(
+    to top,
+    rgb(0 0 0 / 70%) 0%,
+    rgb(0 0 0 / 28%) 65%,
+    transparent 100%
+  );
 }
 
 .listing-items .name {
@@ -272,7 +279,8 @@ body.rtl .listing-items {
   overflow: visible;
 }
 
-.listing-items.gallery .listing-item .text .name {
+.listing-items.gallery .listing-item .text .name,
+.listing-items.icons .listing-item .text .name {
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
@@ -307,6 +315,10 @@ body.rtl .listing-items {
   background: none;
 }
 
+.listing-items:is(.gallery, .icons) .listing-item[data-dir="true"] .gallery-div .image-preview i {
+  transform: translateY(-0.18em);
+}
+
 .listing-items.gallery .listing-item span,
 .listing-items.icons .listing-item span {
   display: flex;
@@ -339,7 +351,6 @@ body.rtl .listing-items {
 .listing-items.gallery .listing-item .created,
 .listing-items.gallery .listing-item .kind,
 .listing-items.gallery .listing-item .duration,
-.listing-items.icons .listing-item .text,
 .listing-items.icons .listing-item .size,
 .listing-items.icons .listing-item .modified,
 .listing-items.icons .listing-item .created,

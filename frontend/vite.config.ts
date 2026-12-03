@@ -27,7 +27,7 @@ const css = {
 const versionFile = path.resolve(import.meta.dirname, "../VERSION");
 const appVersion = (
   process.env.APP_VERSION ||
-  (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, "utf8").trim() : "") ||
+  (fs.existsSync(versionFile) ? fs.readFileSync(versionFile, "utf8").replace(/^\uFEFF/, "").trim() : "") ||
   "1.0.1"
 ).replace(/^v/i, "");
 

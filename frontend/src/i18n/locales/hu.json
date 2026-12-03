@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Megosztás törölve",
     "notice": "Megjegyzés: amikor egy megosztás létrejön, akkor az jobban ki van téve a nyilvánosságnak, és más hozzáférési szabályok vonatkoznak rá. Ha a megosztás nincs biztonságosan konfigurálva, bárki hozzáférhet hozzá.",
     "readOnlySourceNotice": "Ez a forrás csak olvasható. A feltöltési megosztások és a fájlokat módosító engedélyek letiltva vannak.",
     "disableAnonymous": "Névtelen hozzáférés letiltása",

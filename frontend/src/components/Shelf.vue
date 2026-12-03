@@ -8,13 +8,6 @@
     >
       <Breadcrumbs v-if="showBreadcrumbs" />
       <ListingHeader v-if="showListingHeader" :hasDuration="hasDuration" />
-      <DuplicateFinderActions
-        v-if="showDuplicateFinderActions"
-        :selectedCount="duplicateFinderSelectedCount"
-        :deleting="duplicateFinderDeleting"
-        @delete="handleDuplicateFinderDelete"
-        @clear="handleDuplicateFinderClear"
-      />
     </div>
   </transition>
 </template>
@@ -24,15 +17,11 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute } from "vue-router";
 import Breadcrumbs from "@/components/files/Breadcrumbs.vue";
 import ListingHeader from "@/components/files/ListingHeader.vue";
-import DuplicateFinderActions from "@/components/tools/DuplicateFinderActions.vue";
 import { getters, state } from "@/store/index.ts";
-import { eventBus } from "@/store/eventBus.ts";
 
 const route = useRoute();
 
 const isHidden = ref(false);
-const duplicateFinderSelectedCount = ref(0);
-const duplicateFinderDeleting = ref(false);
 
 let lastScrollTop = 0;
 let scrollElement: Element | null = null;
@@ -41,7 +30,7 @@ let scrollFrame: number | null = null;
 const addPadding = computed(() => getters.isStickySidebar() || getters.isShare());
 const showBreadcrumbs = computed(() => getters.showBreadCrumbs());
 const showListingHeader = computed(() => {
-  if ((state.route.path || "") === "/tools/advancedSearch") return false;
+  if (state.req?.isVolumesHome) return false;
   if ((state.req?.items?.length ?? 0) <= 0) return false;
   if (getters.currentView() !== "listingView") return false;
   if (getters.isMobile()) return false;
@@ -49,11 +38,8 @@ const showListingHeader = computed(() => {
   return mode === "list" || mode === "compact";
 });
 
-// Show duplicate finder actions when on that route and there are selected items
-const showDuplicateFinderActions = computed(() => duplicateFinderSelectedCount.value > 0);
-
 const showShelf = computed(
-  () => showBreadcrumbs.value || showListingHeader.value || showDuplicateFinderActions.value,
+  () => showBreadcrumbs.value || showListingHeader.value,
 );
 
 // Whether any file has duration metadata (scanned once per listing, shared with ListingView)
@@ -64,7 +50,6 @@ const moveWithSidebar = computed(() =>
 );
 
 function handleScroll(event: Event) {
-  // Use requestAnimationFrame to throttle updates (like Scrollbar component)
   if (scrollFrame) return;
   const target = event.target as HTMLElement;
 
@@ -72,23 +57,19 @@ function handleScroll(event: Event) {
     scrollFrame = null;
     const scrollTop = target.scrollTop;
 
-    // Always show when at the top
     if (scrollTop <= 10) {
       isHidden.value = false;
       lastScrollTop = scrollTop;
       return;
     }
-    // Only trigger if scrolled enough (at least 30px)
     const scrollDiff = scrollTop - lastScrollTop;
     if (Math.abs(scrollDiff) < 30) return;
-    // Hide when scrolling down, show when scrolling up
     isHidden.value = scrollDiff > 0;
     lastScrollTop = scrollTop;
   });
 }
 
 function attachScrollListener() {
-  // Try to find the scroll wrapper (used by Scrollbar component)
   const scrollWrapper = document.querySelector(".scroll-wrapper");
   if (scrollWrapper) {
     scrollWrapper.addEventListener("scroll", handleScroll, { passive: true });
@@ -101,25 +82,10 @@ function detachScrollListener() {
     scrollElement.removeEventListener("scroll", handleScroll);
     scrollElement = null;
   }
-  // Cancel any pending animation frame
   if (scrollFrame) {
     cancelAnimationFrame(scrollFrame);
     scrollFrame = null;
   }
-}
-
-// Duplicate finder event handlers
-function handleDuplicateFinderSelectionChanged(count: number) {
-  duplicateFinderSelectedCount.value = count;
-}
-function handleDuplicateFinderDeletingChanged(deleting: boolean) {
-  duplicateFinderDeleting.value = deleting;
-}
-function handleDuplicateFinderDelete() {
-  eventBus.emit("duplicateFinderDeleteRequested");
-}
-function handleDuplicateFinderClear() {
-  eventBus.emit("duplicateFinderClearRequested");
 }
 
 watch(
@@ -135,16 +101,12 @@ watch(showShelf, (visible, wasVisible) => {
 });
 
 onMounted(async () => {
-  eventBus.on<number>("duplicateFinderSelectionChanged", handleDuplicateFinderSelectionChanged);
-  eventBus.on<boolean>("duplicateFinderDeletingChanged", handleDuplicateFinderDeletingChanged);
   await nextTick();
   attachScrollListener();
 });
 
 onBeforeUnmount(() => {
   detachScrollListener();
-  eventBus.off<number>("duplicateFinderSelectionChanged", handleDuplicateFinderSelectionChanged);
-  eventBus.off<boolean>("duplicateFinderDeletingChanged", handleDuplicateFinderDeletingChanged);
 });
 </script>
 
@@ -152,8 +114,9 @@ onBeforeUnmount(() => {
 #shelf {
   overflow: hidden visible;
   position: fixed;
-  padding: 0.5em 0.75em 0;
-  z-index: 1000;
+  top: var(--header-height);
+  padding: 0.4em 0.75em 0;
+  z-index: 2;
   right: 0;
   left: 0;
   transition: left 0.22s cubic-bezier(0.2, 0, 0, 1);
@@ -161,7 +124,9 @@ onBeforeUnmount(() => {
   height: auto;
   min-height: 0;
   pointer-events: auto;
-  backdrop-filter: blur(5px);
+  background: color-mix(in srgb, var(--background) 88%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid color-mix(in srgb, var(--divider) 45%, transparent);
 }
 
 .shelf-slide-enter-active,
@@ -183,7 +148,7 @@ onBeforeUnmount(() => {
 
 @media (width <= 768px) {
   #shelf {
-    padding: 0.35em 0.5em 0;
+    padding: 0.35em 0.55em 0;
   }
 }
 

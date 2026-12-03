@@ -35,7 +35,9 @@
 
 <script>
 import { state, getters } from "@/store/index.ts";
+import { globalVars } from "@/utils/constants.ts";
 import { getHumanReadableFilesize } from "@/utils/filesizes.js";
+import { normalizeShareUrl } from "@/utils/url.js";
 import QrcodeVue from "qrcode.vue";
 
 export default {
@@ -82,7 +84,10 @@ export default {
   },
   methods: {
     getShareLink() {
-      return state.shareInfo.shareURL;
+      const fallback = state.shareInfo?.hash
+        ? `${globalVars.baseURL || "/"}public/share/${state.shareInfo.hash}`
+        : "";
+      return normalizeShareUrl(state.shareInfo?.shareURL, fallback);
     },
   },
 };

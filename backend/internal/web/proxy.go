@@ -3,6 +3,7 @@ package web
 import (
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/gtsteffaniak/filebrowser/backend/internal/database/share"
@@ -31,7 +32,7 @@ func firstForwardedValue(v string) string {
 func requestScheme(r *http.Request) string {
 	cfg := &settings.Config
 	if cfg.Http.TrustProxyHeaders {
-		if proto := normalizeHTTPScheme(r.Header.Get("X-Forwarded-Proto")); proto != "" {
+		if proto := normalizeHTTPScheme(firstForwardedValue(r.Header.Get("X-Forwarded-Proto"))); proto != "" {
 			return proto
 		}
 	}
@@ -56,21 +57,47 @@ func requestHost(r *http.Request) string {
 func requestSchemeForPublicURL(r *http.Request) string {
 	cfg := &settings.Config
 	if cfg.Http.TrustProxyHeaders {
+		if proto := normalizeHTTPScheme(firstForwardedValue(r.Header.Get("X-Forwarded-Proto"))); proto != "" {
+			return proto
+		}
 		if firstForwardedValue(r.Header.Get("X-Forwarded-Host")) != "" {
-			if proto := normalizeHTTPScheme(r.Header.Get("X-Forwarded-Proto")); proto != "" {
-				return proto
-			}
 			return "https"
 		}
 	}
 	return requestScheme(r)
 }
 
+// sameHostOriginHTTPS reports whether the browser's Origin or Referer uses https
+// for the exact same host as the request (safe behind TLS-terminating reverse proxies).
+func sameHostOriginHTTPS(r *http.Request, host string) bool {
+	if r == nil || host == "" {
+		return false
+	}
+	for _, hdr := range []string{r.Header.Get("Origin"), r.Header.Get("Referer")} {
+		if hdr == "" {
+			continue
+		}
+		u, err := url.Parse(hdr)
+		if err != nil {
+			continue
+		}
+		if strings.EqualFold(u.Scheme, "https") && strings.EqualFold(u.Host, host) {
+			return true
+		}
+	}
+	return false
+}
+
 func shareURLParams(r *http.Request) (host, scheme string) {
 	if r == nil {
 		return "", ""
 	}
-	return requestHost(r), requestSchemeForPublicURL(r)
+	host = requestHost(r)
+	scheme = requestSchemeForPublicURL(r)
+	if scheme == "http" && sameHostOriginHTTPS(r, host) {
+		scheme = "https"
+	}
+	return host, scheme
 }
 
 // requestPageFullURL builds the canonical page URL from the request (or http.externalUrl when set).

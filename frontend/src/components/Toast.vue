@@ -31,27 +31,28 @@ export default {
 <style scoped>
 .toast-container {
   position: fixed;
-  bottom: 2em;
+  bottom: calc(var(--footer-height, 42px) + 12px + var(--safe-area-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
-  z-index: 10000;
+  z-index: 30;
   display: flex;
   flex-direction: column;
-  gap: 0.75em;
+  gap: 0.5em;
   pointer-events: none;
 }
 
 .toast {
-  padding: 1em;
+  padding: 0.65em 0.95em;
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.45em;
   border-radius: var(--borderRadius);
   box-shadow: 0 0 5px rgb(0 0 0 / 5%), 0 4px 12px rgb(0 0 0 / 20%);
+  font-size: 0.92em;
   font-weight: 500;
   color: white;
-  min-width: 250px;
-  max-width: 500px;
+  min-width: 200px;
+  max-width: 460px;
   border: 1px solid rgb(0 0 0 / 5%);
 }
 
@@ -115,9 +116,9 @@ export default {
 /* Responsive */
 @media (width <= 768px) {
   .toast-container {
-    bottom: 1em;
-    left: 1em;
-    right: 1em;
+    bottom: calc(var(--footer-height, 42px) + 12px + var(--safe-area-bottom, 0px));
+    left: 0.75em;
+    right: 0.75em;
     transform: none;
   }
   .toast {

@@ -4,39 +4,23 @@
     :class="{ active: active, 'behind-overlay': behindOverlay, 'scrollable': isSettings }"
     :style="{ width: 'var(--sidebar-width)', translate: active ? 'none' : '-100%' }"
   >
-    <div v-if="shouldShow" class="button release-banner">
-      <a :href="releaseUrl">{{ $t("sidebar.updateIsAvailable") }}</a>
-      <i
-        @click="setSeenUpdate"
-        @keydown.enter.prevent="setSeenUpdate"
-        @keydown.space.prevent="setSeenUpdate"
-        role="button"
-        tabindex="0"
-        aria-label="close-banner"
-        class="material-symbols"
-      >close</i>
-    </div>
     <SidebarSettings v-if="isSettings"></SidebarSettings>
     <SidebarGeneral v-if="!isSettings"></SidebarGeneral>
     <SidebarFolderInfo v-if="!isSettings"></SidebarFolderInfo>
     <div class="buffer"></div>
     <div v-if="!isSettings" class="credits">
-      <span v-for="item in externalLinks" :key="item.title">
+      <div class="credits-row">
         <a
-          v-if="item.url === 'help prompt'"
-          href="#help"
-          @click.prevent="help"
+          href="https://github.com/diego81-art/filebrowser-die"
+          target="_blank"
+          rel="noopener noreferrer"
           :title="$t('general.help')"
-          >{{ $t("general.help") }}</a
-        >
-        <a v-else :href="item.url" target="_blank" :title="item.title">{{
-          item.text
-        }}</a>
+        >{{ $t("general.help") }}</a>
+        <span v-if="appVersion" class="app-version-badge">DieFork v{{ appVersion }}</span>
+      </div>
+      <span v-if="displayName !== ''" class="credits-brand">
+        <h4 style="margin: 0">{{ displayName }}</h4>
       </span>
-      <span v-if="name !== ''">
-        <h4 style="margin: 0">{{ name }}</h4>
-      </span>
-      <span class="app-version-badge">Die v{{ appVersion }}</span>
     </div>
     <!-- Resize Handle -->
     <div v-if="active && !isMobile" class="sidebar-resizer" @mousedown="startResize" @touchstart="startResize" >
@@ -106,24 +90,14 @@ export default {
      },
    },
   computed: {
-    externalLinks: () => globalVars.externalLinks,
-    name: () => globalVars.name,
-    appVersion: () => (typeof __APP_VERSION__ !== "undefined" ? __APP_VERSION__ : "1.0.1"),
-    releaseUrl: () => globalVars.updateAvailable,
+    displayName: () => globalVars.name || "FileBrowser Quantum",
+    appVersion: () => (typeof __APP_VERSION__ !== "undefined" && __APP_VERSION__ ? __APP_VERSION__ : globalVars.version || ""),
     isSettings: () => getters.isSettings(),
     isMobile: () => getters.isMobile(),
     active: () => getters.isSidebarVisible(),
     behindOverlay: () => state.isSearchActive || (state.prompts && state.prompts.length > 0),
     sidebarWidth: () => getters.sidebarWidth(),
     isResizing: () => state.sidebar.isResizing,
-    shouldShow() {
-      return (
-        globalVars.updateAvailable !== "" &&
-        state.user.permissions.admin &&
-        state.seenUpdate !== globalVars.updateAvailable &&
-        !state.user.disableUpdateNotifications
-      );
-    },
   },
   methods: {
     handleKeydown(event) {
@@ -278,16 +252,23 @@ body.sidebar-resizing :is(#main, #status-bar, #shelf, .progress-line, .nav-butto
 }
 
 .credits {
-  font-size: 1em;
+  font-size: 0.92em;
   color: var(--textPrimary);
-  padding-left: 1em;
-  padding-bottom: 1em;
+  padding: 0 1em 0.85em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
 }
 
-.credits > span {
+.credits-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+}
+
+.credits-brand {
   display: block;
-  margin-top: 0.5em;
-  margin-left: 0;
 }
 
 .buffer {
@@ -347,8 +328,29 @@ body.sidebar-resizing .resizer-handle,
   #sidebar {
     max-width: min(85dvw, calc(100dvw - 3rem));
     height: calc(100dvh - var(--header-height));
-    padding-bottom: calc(1em + var(--safe-area-bottom));
+    padding: 0.45em 0.55em calc(0.55em + var(--safe-area-bottom));
+    gap: 0.45em;
     overflow-y: auto;
+  }
+
+  #sidebar .card {
+    margin: 0 !important;
+  }
+
+  #sidebar .buffer {
+    display: none;
+  }
+
+  #sidebar .credits {
+    padding: 0.2em 0.5em 0.4em;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2em;
+    flex-shrink: 0;
+  }
+
+  #sidebar .credits h4 {
+    font-size: 0.88em;
   }
 }
 </style>

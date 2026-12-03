@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Partage supprimé",
     "notice": "Remarque : lorsqu'un partage est créé, il est davantage exposé au public et les règles d'accès sont différentes. Si votre partage n'est pas configuré de manière sécurisée, n'importe qui peut y accéder.",
     "readOnlySourceNotice": "Cette source est en lecture seule. Les partages d'importation et les autorisations qui modifient les fichiers sont désactivés.",
     "disableAnonymous": "Désactiver l'accès anonyme",

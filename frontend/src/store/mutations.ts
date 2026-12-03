@@ -595,6 +595,9 @@ export const mutations = {
       const insertIndex = state.prompts.length - pinnedCount;
       state.prompts.splice(insertIndex, 0, entry);
     }
+    if (!isContextMenu) {
+      notify.hideMultipleSelection?.(true);
+    }
     mutations.hideTooltip();
   },
   updatePromptTitle: (id: number, title: string) => {

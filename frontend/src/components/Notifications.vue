@@ -5,7 +5,15 @@
         v-for="notification in notifications"
         :key="notification.id"
         :data-notification-id="notification.id"
-        :class="['notification-item', 'border-radius', notification.type, { swiping: isSwiping(notification.id) }]"
+        :class="[
+          'notification-item',
+          'border-radius',
+          notification.type,
+          {
+            swiping: isSwiping(notification.id),
+            'notification-item--multiple': notification.isMultipleSelection,
+          },
+        ]"
         :style="swipeStyle(notification.id)"
         @mouseenter="pauseTimer(notification.id, 'hover')"
         @mouseleave="resumeTimer(notification.id, 'hover')"
@@ -251,11 +259,11 @@ export default {
 <style>
 #notifications-container {
   position: fixed;
-  bottom: 0;
-  right: 0;
+  bottom: calc(var(--footer-height, 42px) + 12px + var(--safe-area-bottom, 0px));
+  right: 12px;
   z-index: 20;
   pointer-events: none;
-  margin: 1em;
+  margin: 0;
 }
 
 .notifications-list {
@@ -358,6 +366,27 @@ export default {
 
 .notification-item.action {
   background: var(--primaryColor);
+}
+
+.notification-item.notification-item--multiple {
+  padding: 0.28em 0.68em 0.28em 0.48em;
+  border-radius: 999px !important;
+  gap: 0.28em;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 24%);
+  max-width: calc(100vw - 24px);
+}
+
+.notification-item.notification-item--multiple > .material-symbols:first-child {
+  font-size: 1.05em;
+  opacity: 0.9;
+}
+
+.notification-item.notification-item--multiple .notification-message {
+  padding: 0;
+  font-size: 0.78em;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
 }
 
 canvas.notification-spinner {

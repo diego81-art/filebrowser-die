@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Zdieľanie odstránené",
     "notice": "Poznámka: po vytvorení zdieľanej zložky sa táto stáva verejne prístupnou a platia pre ňu iné pravidlá prístupu. Ak vaša zdieľaná zložka nie je bezpečne nakonfigurovaná, môže k nej mať prístup ktokoľvek.",
     "readOnlySourceNotice": "Tento zdroj je len na čítanie. Zdieľania nahrávania a oprávnenia, ktoré upravujú súbory, sú zakázané.",
     "disableAnonymous": "Zakázanie anonymného prístupu",

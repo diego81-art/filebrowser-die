@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Partajare ștearsă",
     "notice": "Notă: atunci când este creată o partajare, aceasta devine mai expusă publicului și are reguli diferite de acces. Dacă partajul dvs. nu este configurat în siguranță, acesta poate fi accesat de oricine.",
     "readOnlySourceNotice": "Această sursă este numai pentru citire. Acțiunile de încărcare și permisiunile care modifică fișiere sunt dezactivate.",
     "disableAnonymous": "Dezactivați accesul anonim",

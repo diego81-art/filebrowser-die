@@ -99,13 +99,6 @@
             </a>
           </li>
         </ul>
-        <button
-          type="button"
-          class="button open-advanced-search-button"
-          @click.stop.prevent="openInAdvancedSearch"
-        >
-          {{ t("search.openInAdvancedSearch") }}
-        </button>
       </div>
     </div>
   </div>
@@ -124,7 +117,6 @@ import LoadingSpinner from "@/components/LoadingSpinner.vue";
 import SearchFilters from "@/components/tools/SearchFilters.vue";
 import ExpandDropdown from "@/components/settings/ExpandDropdown.vue";
 import ToggleSwitch from "@/components/settings/ToggleSwitch.vue";
-import { router } from "@/router/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import type { FileListItem } from "@/store/types.ts";
 import { url } from "@/utils/index.ts";
@@ -162,7 +154,7 @@ let restoring = false;
 
 // Coalesce keystrokes into one request 250ms after the last input.
 const debouncedSubmit = debounce(() => submit(), 250);
-const { filters, buildRequest, toRouteQuery } = useSearchFilters({ onChange: () => void submitNow() });
+const { filters, buildRequest } = useSearchFilters({ onChange: () => void submitNow() });
 const { isRunning, run: runSearchRequest, abort: abortSearch } = useSearchRequest();
 
 const formRefs: Record<string, Ref<unknown>> = {
@@ -500,50 +492,6 @@ async function open() {
   if (input.value) {
     input.value.focus();
   }
-}
-
-function openInAdvancedSearch() {
-  let sourcesToSearch: string[];
-  if (selectedSource.value === "__all__" || selectedSource.value === "") {
-    sourcesToSearch = Object.keys(sourceInfo.value || {});
-  } else {
-    sourcesToSearch = [selectedSource.value || state.sources.current];
-  }
-
-  const picked = [...sourcesToSearch].sort();
-
-  const query: Record<string, string | string[]> = {};
-  query.term = value.value.trim();
-  Object.assign(query, toRouteQuery());
-
-  const scopeClauses: string[] = [];
-  for (const sourceName of picked) {
-    let scopedFolderPath = "/";
-    if (picked.length === 1) {
-      const raw = String(getContext.value || "").trim();
-      if (raw !== "" && raw !== "/") {
-        const withSlash = raw.startsWith("/") ? raw : `/${raw}`;
-        scopedFolderPath = url.removeTrailingSlash(withSlash);
-      }
-    }
-    if (scopedFolderPath === "") {
-      scopedFolderPath = "/";
-    }
-    if (!scopedFolderPath.startsWith("/")) {
-      scopedFolderPath = `/${scopedFolderPath}`;
-    }
-    scopeClauses.push(`${sourceName}:${scopedFolderPath}`);
-  }
-  if (scopeClauses.length === 1) {
-    query.scope = scopeClauses[0] as string;
-  } else {
-    query.scope = scopeClauses;
-  }
-
-  mutations.setSearch(false);
-  router
-    .push({ path: "/tools/advancedSearch", query })
-    .catch(() => {});
 }
 
 function selectResultAt(target: EventTarget | null): boolean {

@@ -54,6 +54,7 @@
             <td
               v-for="column in columns"
               :key="column.key"
+              :data-label="column.label || undefined"
               :class="[
                 alignClass(column),
                 column.narrow === true ? 'settings-table__td--narrow' : '',
@@ -361,7 +362,9 @@ export default {
 /* Radius: separate .border-radius utility (_variables.css) so it stays easy to override */
 .settings-table-wrapper {
   width: 100%;
+  max-width: 100%;
   overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .settings-table {
@@ -474,10 +477,6 @@ body.rtl .settings-table thead th.settings-table__th--unified {
   border-bottom: none;
 }
 
-.settings-table tbody tr:hover td {
-  background-color: var(--hoverOverlay);
-}
-
 .settings-table__row--clickable {
   cursor: pointer;
 }
@@ -552,5 +551,98 @@ body.rtl .settings-table__align-left {
 
 body.rtl .settings-table__align-center {
   text-align: center;
+}
+
+.settings-table tbody tr.settings-table__row--clickable:hover td {
+  background-color: var(--hoverOverlay);
+}
+
+@media (width <= 768px) {
+  .settings-table {
+    display: block;
+    background: transparent;
+    border: none;
+    outline: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .settings-table thead {
+    display: none;
+  }
+
+  .settings-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  .settings-table tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3rem 0.5rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: var(--borderRadius);
+    border: 1px solid var(--divider);
+    background: color-mix(in srgb, var(--surfacePrimary), transparent 15%);
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .settings-table tbody td {
+    border-bottom: none;
+  }
+
+  .settings-table tr > *:first-child,
+  .settings-table tr > *:last-child {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .settings-table tbody td:not(.settings-table__td--narrow):not(.settings-table__empty-cell):not(.settings-table__loading-cell) {
+    flex: 1 1 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.75rem;
+    padding: 0.2rem 0;
+    text-align: end;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+
+  .settings-table tbody td[data-label]:not(.settings-table__td--narrow)::before {
+    content: attr(data-label);
+    font-weight: 600;
+    font-size: 0.85em;
+    color: var(--textSecondary);
+    text-align: start;
+    flex-shrink: 0;
+  }
+
+  .settings-table tbody td.settings-table__td--narrow {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    padding: 0.25rem 0.15rem;
+    margin-top: 0.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .settings-table tbody td.settings-table__td--narrow:empty {
+    display: none;
+  }
+
+  .settings-table tbody td.settings-table__empty-cell,
+  .settings-table tbody td.settings-table__loading-cell {
+    flex: 1 1 100%;
+    width: 100%;
+    display: block;
+    padding: 1rem 0.5rem;
+  }
 }
 </style>

@@ -33,13 +33,16 @@ func prepareFrontendLink(link users.SidebarLink) (users.SidebarLink, bool) {
 }
 
 // FrontendLinks converts backend sidebar links to frontend-style links.
-func FrontendLinks(links []users.SidebarLink, showToolsInSidebar bool) []users.SidebarLink {
+// Tools links are excluded because the Tools section has been removed.
+func FrontendLinks(links []users.SidebarLink, _ bool) []users.SidebarLink {
 	if !users.SourceConfigLoaded() {
 		return []users.SidebarLink{}
 	}
-	hasTools := false
 	newLinks := []users.SidebarLink{}
 	for _, link := range links {
+		if link.Category == "tool" {
+			continue
+		}
 		if users.IsSourceSidebarCategory(link.Category) {
 			if link.SourceName == "" {
 				continue
@@ -49,18 +52,8 @@ func FrontendLinks(links []users.SidebarLink, showToolsInSidebar bool) []users.S
 				continue
 			}
 			link = prepared
-		} else if link.Category == "tool" && link.Target == "/tools" {
-			hasTools = true
 		}
 		newLinks = append(newLinks, link)
-	}
-	if !hasTools && showToolsInSidebar {
-		newLinks = append(newLinks, users.SidebarLink{
-			Name:     "Tools",
-			Category: "tool",
-			Target:   "/tools",
-			Icon:     "build",
-		})
 	}
 	return newLinks
 }

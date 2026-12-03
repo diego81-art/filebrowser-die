@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Paylaşım silindi",
     "notice": "Not: Bir paylaşım oluşturulduğunda, herkese daha açık hale gelir ve erişim için farklı kurallara sahip olur. Paylaşımınız güvenli bir şekilde yapılandırılmamışsa, herkes tarafından erişilebilir.",
     "readOnlySourceNotice": "Bu kaynak salt okunurdur. Yükleme paylaşımları ve dosyaları değiştiren izinler devre dışı bırakılmıştır.",
     "disableAnonymous": "Anonim erişimi devre dışı bırak",

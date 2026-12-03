@@ -73,7 +73,7 @@ userDefaults:
   preview:
     image: true
     video: true
-    folder: true
+    folder: false
     popup: true
 "@ | Set-Content -Path $DevConfigPath -Encoding UTF8
 

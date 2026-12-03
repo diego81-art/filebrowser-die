@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Udostępnianie usunięte",
     "notice": "Uwaga: po utworzeniu folderu udostępnionego staje się on bardziej dostępny publicznie i ma inne zasady dostępu. Jeśli udział nie jest bezpiecznie skonfigurowany, może być dostępny dla każdego.",
     "readOnlySourceNotice": "To źródło jest tylko do odczytu. Udziały przesyłania i uprawnienia modyfikujące pliki są wyłączone.",
     "disableAnonymous": "Wyłącz anonimowy dostęp",

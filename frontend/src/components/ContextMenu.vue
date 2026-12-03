@@ -408,12 +408,14 @@ const showSelectMultiple = computed(() => {
 
 const showAccess = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
+  if (getters.isMobile() && props.createOnly) return false;
   if (selectedCount.value > 1) return false;
   return getters.isAdmin() && showCreate.value;
 });
 
 const showQuotaAction = computed(() => {
   if (limitedOptions.value || getters.isShare()) return false;
+  if (getters.isMobile() && props.createOnly) return false;
   if (!getters.isAdmin() || !showCreate.value || isSearchActive.value) return false;
   if (selectedCount.value > 1) return false;
   if (selectedCount.value === 1) return isFolderItem(firstSelected.value);
@@ -436,10 +438,7 @@ const showDivider = computed(() => {
 const hasDownload = computed(() => selectedCount.value > 0 && !!permissions.value.download);
 const isPreview = computed(() => getters.isPreviewView());
 
-const showWatch = computed(() => {
-  if (isMediaRequest(state.req)) return false;
-  return hasDownload.value && !state.req.isDir && !getters.isShare();
-});
+const showWatch = computed(() => false);
 
 const showGoToRaw = computed(() => {
   if (!permissions.value.download || isMediaRequest(state.req)) return false;

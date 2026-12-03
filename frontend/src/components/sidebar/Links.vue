@@ -76,43 +76,21 @@
               <div class="source-container" :class="{ 'has-usage-info': hasUsageInfo(link) }">
                 <!-- Show custom icon if user has set one -->
                 <i v-if="link.icon" :class="`${getIconClass(link.icon)} link-icon`">{{ link.icon }}</i>
-                <!-- Otherwise show animated status indicator -->
-                <svg v-else-if="isLinkAccessible(link)" class="realtime-pulse" :class="{
-                  active: realtimeActive,
-                  danger: sourceInfo[link.sourceName]?.status !== 'indexing' && sourceInfo[link.sourceName]?.status !== 'ready',
-                  warning: sourceInfo[link.sourceName]?.status === 'indexing',
-                  ready: sourceInfo[link.sourceName]?.status === 'ready',
-                }">
-                  <circle class="center" cx="50%" cy="50%" r="7px"></circle>
-                  <circle class="pulse" cx="50%" cy="50%" r="10px"></circle>
-                </svg>
                 <HelpTooltipIcon
-                  v-else
+                  v-else-if="!isLinkAccessible(link)"
                   icon="warning"
                   icon-style="symbols"
                   icon-class="warning-icon"
                   :text="$t('sidebar.sourceNotAccessible')"
                 />
                 <span>{{ link.name }}</span>
-                <i v-if="hasUsageInfo(link)" class="no-select material-symbols-outlined tooltip-info-icon"
-                  :class="{ 'tooltip-info-icon--pressed': pressedSourceInfo === link.sourceName }"
-                  role="button"
-                  tabindex="0"
-                  @touchstart.stop="onSourceInfoTouchStart(link.sourceName)"
-                  @touchend.stop="onSourceInfoTouchEnd($event, sourceInfo[link.sourceName] || {})"
-                  @touchcancel.stop="onSourceInfoTouchCancel"
-                  @click.stop="onSourceInfoClick($event, sourceInfo[link.sourceName] || {})"
-                  @mouseenter="onSourceInfoMouseEnter($event, sourceInfo[link.sourceName] || {})"
-                  @mouseleave="onSourceInfoMouseLeave">
-                  info
-                </i>
               </div>
               <div v-if="hasUsageInfo(link) && baseSidebarCategory(link.category) !== 'source-minimal'" class="usage-info">
                 <!-- For source-hybrid, show single bar with background value for disk usage -->
                 <ProgressBar
                   v-if="isHybridCategory(link.category)"
                   :key="`progress-hybrid-${link.sourceName}-${sourceInfo[link.sourceName]?.used || 0}-${getDiskUsed(link, sourceInfo[link.sourceName] || {})}-${getUsageTotal(link, sourceInfo[link.sourceName] || {})}`"
-                  :val="sourceInfo[link.sourceName]?.used || 0"
+                  :val="getDiskUsed(link, sourceInfo[link.sourceName] || {}) || sourceInfo[link.sourceName]?.used || 0"
                   :val-background="getDiskUsed(link, sourceInfo[link.sourceName] || {})"
                   :val-text="baseSidebarCategory(link.category) === 'source-hybrid-2' ? getDiskUsed(link, sourceInfo[link.sourceName] || {}) : null"
                   :max="getUsageTotal(link, sourceInfo[link.sourceName] || {})"
@@ -160,20 +138,14 @@ import HelpTooltipIcon from "@/components/HelpTooltipIcon.vue";
 import { state, getters, mutations } from "@/store/index.ts";
 import {
   hideInteractiveTooltip,
-  onComponentTooltipClick,
-  onComponentTooltipTouchEnd,
-  showHoverComponentTooltip,
   showHoverTooltip,
-  useTapForTooltip,
 } from "@/utils/tooltipHelp.js";
 import ProgressBar from "@/components/ProgressBar.vue";
 import { goToItem } from "@/utils/url.js";
 import { getIconClass } from "@/utils/material-symbols.js";
 import { baseSidebarCategory, isRootOnlySidebarCategory, isSourceSidebarCategory } from "@/utils/sidebarCategory.ts";
 import { getObjectProperty } from '@/utils/object.js';
-import IndexInfo from "@/components/files/IndexInfo.vue";
 import { globalVars } from "@/utils/constants.ts";
-import { availableTools, hasToolAccess, toolIdFromPath } from "@/utils/toolAccess.js";
 import { showShareDownloadPrompt } from "@/utils/download.js";
 import ShareInfo from "@/components/files/ShareInfo.vue";
 import FileTree from '@/components/files/FileTree.vue';
@@ -191,14 +163,9 @@ export default {
     ToggleSwitch,
   },
   data() {
-    return {
-      pressedSourceInfo: null,
-    };
+    return {};
   },
   computed: {
-    useTapForSourceTooltip() {
-      return useTapForTooltip();
-    },
     editShareText() {
       return this.$t("general.shareManagement");
     },
@@ -248,13 +215,15 @@ export default {
       return state.shareInfo?.path || "/";
     },
     sidebarLinksToDisplay() {
+      const isToolLink = (link) =>
+        link?.category === "tool" || String(link?.target || "").startsWith("/tools");
       // If viewing a share, use share's links
       if (getters.isShare() && state.shareInfo?.sidebarLinks?.length > 0) {
-        return state.shareInfo.sidebarLinks;
+        return state.shareInfo.sidebarLinks.filter((link) => !isToolLink(link));
       }
-      // If user has custom links, use those
+      // If user has custom links, use those (excluding removed Tools links)
       if (this.hasCustomLinks) {
-        return this.user.sidebarLinks;
+        return this.user.sidebarLinks.filter((link) => !isToolLink(link));
       }
       // Otherwise, return default links (sources)
       return this.getDefaultLinks();
@@ -308,17 +277,17 @@ export default {
       return base === 'source-hybrid' || base === 'source-hybrid-2';
     },
     baseSidebarCategory,
-    /** Disk capacity for the link's scope: aggregated nested mounts (default) or root filesystem only (-root categories). */
-    getUsageTotal(link, sourceInfo) {
-      const root = isRootOnlySidebarCategory(link.category);
-      const total = root ? (sourceInfo.totalRoot || 0) : (sourceInfo.total || 0);
-      return total > 0 ? total : (sourceInfo.total || 1);
+    /** Disk capacity for the link's volume: prefer root filesystem statfs (`totalRoot`) so nested container/overlay mounts never inflate a volume's reported size. */
+    getUsageTotal(_link, sourceInfo) {
+      const total = sourceInfo.totalRoot > 0 ? sourceInfo.totalRoot : (sourceInfo.total || 0);
+      return total > 0 ? total : 1;
     },
-    /** Disk-reported used bytes for the link's scope. */
-    getDiskUsed(link, sourceInfo) {
-      return isRootOnlySidebarCategory(link.category)
-        ? (sourceInfo.usedAltRoot || 0)
-        : (sourceInfo.usedAlt || 0);
+    /** Disk-reported used bytes for the link's volume (matching `totalRoot` when available). */
+    getDiskUsed(_link, sourceInfo) {
+      if (sourceInfo.totalRoot > 0 && sourceInfo.usedAltRoot > 0) {
+        return sourceInfo.usedAltRoot;
+      }
+      return sourceInfo.usedAlt || 0;
     },
     getIconClass,
     hasUsageInfo(link) {
@@ -359,7 +328,16 @@ export default {
       if (!this.isLoggedIn) {
         return;
       }
-      this.$router.push('/');
+      mutations.resetSelected();
+      mutations.setMultiple(false);
+      if (getters.isShare()) {
+        this.$router.push(getters.sharePathBase());
+      } else {
+        this.$router.push("/files/");
+      }
+      if (!getters.isStickySidebar()) {
+        mutations.closeSidebar();
+      }
     },
     getDefaultLinks() {
       // Generate default links from sources the user can access.
@@ -400,16 +378,8 @@ export default {
         }
         return false;
       }
-      // Tools and custom links: tools require access; hub requires any tool access
-      if (link.category === "tool") {
-        const targetPath = String(link.target || "").split(/[?#]/)[0];
-        if (targetPath === "/tools") {
-          return availableTools().length > 0;
-        }
-        const toolId = toolIdFromPath(targetPath);
-        return toolId ? hasToolAccess(toolId) : false;
-      }
-      return true;
+      // Tools section has been removed
+      return !(link.category === "tool" || String(link.target || "").startsWith("/tools"));
     },
     isLinkActive(link) {
       // Check if the current route matches this link
@@ -453,22 +423,21 @@ export default {
       if (sourceInfo.scopeQuota?.limitBytes > 0) {
         return sourceInfo.scopeQuota.usedBytes || 0;
       }
-      // Called with (link, sourceInfo) from both modes
-      if (baseSidebarCategory(link.category) === 'source-alt') {
-        return this.getDiskUsed(link, sourceInfo);
-      }
-      return sourceInfo.used || 0;
+      const diskUsed = this.getDiskUsed(link, sourceInfo);
+      return diskUsed > 0 ? diskUsed : (sourceInfo.used || 0);
     },
     getProgressBarMax(link, sourceInfo) {
       if (sourceInfo.scopeQuota?.limitBytes > 0) {
         return sourceInfo.scopeQuota.limitBytes;
       }
-      return sourceInfo.total || 1;
+      return this.getUsageTotal(link, sourceInfo);
     },
     getProgressBarReserved(sourceInfo) {
       return sourceInfo.scopeQuota?.reservedBytes || 0;
     },
     handleLinkClick(link) {
+      mutations.resetSelected();
+      mutations.setMultiple(false);
       // Handle special share actions
       if (link.category === 'shareInfo') {
         mutations.showPrompt({ name: "ShareInfo" });
@@ -541,50 +510,6 @@ export default {
     },
     hideTooltip() {
       hideInteractiveTooltip();
-    },
-    onSourceInfoClick(event, info) {
-      onComponentTooltipClick(this.sourceInfoTooltipOptions(event, info));
-    },
-    onSourceInfoTouchStart(sourceName) {
-      if (useTapForTooltip()) {
-        this.pressedSourceInfo = sourceName;
-      }
-    },
-    onSourceInfoTouchEnd(event, info) {
-      this.pressedSourceInfo = null;
-      onComponentTooltipTouchEnd(this.sourceInfoTooltipOptions(event, info));
-    },
-    onSourceInfoTouchCancel() {
-      this.pressedSourceInfo = null;
-    },
-    sourceInfoTooltipOptions(event, info) {
-      return {
-        event,
-        component: IndexInfo,
-        componentProps: { info },
-        pointerEvents: this.useTapForSourceTooltip,
-        propsMatcher: (props) => props.info?.name === info?.name,
-      };
-    },
-    onSourceInfoMouseEnter(event, info) {
-      this.showSourceHoverTooltip(event, info);
-    },
-    onSourceInfoMouseLeave() {
-      this.pressedSourceInfo = null;
-      if (this.useTapForSourceTooltip) {
-        return;
-      }
-      this.hideTooltip();
-    },
-    showSourceHoverTooltip(event, info) {
-      if (!info?.name) {
-        return;
-      }
-      showHoverComponentTooltip({
-        component: IndexInfo,
-        componentProps: { info },
-        event,
-      });
     },
     async showEditShareHover() {
       if (!this.canEdit) {
@@ -896,6 +821,35 @@ a.sidebar-link-button {
   letter-spacing: .05em;
   place-content: center center;
   align-items: center;
+}
+
+@media (width <= 768px) {
+  .sidebar-links {
+    padding: 0.45em 0.6em;
+    flex: 1 1 auto;
+    min-height: 11em;
+    overflow: hidden;
+  }
+
+  .sidebar-links-header {
+    min-height: 2em;
+  }
+
+  .sidebar-links-content {
+    margin-top: 0.35em;
+    flex: 1 1 auto;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sidebar-link-button {
+    margin-top: 0.2em;
+  }
+
+  .link-container,
+  .source-container {
+    min-height: 2.2em;
+  }
 }
 
 </style>

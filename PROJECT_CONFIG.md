@@ -103,17 +103,78 @@ Personalizzazione di [gtsteffaniak/filebrowser](https://github.com/gtsteffaniak/
   - Cliccando **Menu → ingranaggio**, la sidebar resta aperta mostrando subito il menu completo delle Impostazioni.
 - **Sistema di versionamento incrementale (`VERSION`, `frontend/vite.config.ts`, `frontend/src/components/sidebar/Sidebar.vue`, `_docker/Dockerfile`, `.github/workflows/docker-publish.yml`, `scripts/release.ps1`)**:
   - Il file `VERSION` nella root (partendo da `1.0.1`) alimenta sia il badge discreto **`Die v1.0.1`** in fondo alla sidebar sia il doppio tag Docker su GHCR (`:latest` e `:<VERSION>`).
+- **Ottimizzazioni da test reale su NAS UGREEN DXP2800 + Google Pixel 7**:
+  - **Sidebar mobile compatta & rimozione banner update (`Sidebar.vue`, `General.vue`, `Links.vue`, `FolderInfo.vue`)**: rimosso completamente il banner `"An update is available!"`; compattati i pannelli superiori della sidebar mobile in 2 righe strette così i volumi (`Volume 1`, `Volume 2`, `Volume 3`) hanno ampio spazio verticale scorribile su Pixel 7 (`412×760`).
+  - **Disattivazione miniature cartelle e testo (`Icon.vue`, `ListingItem.vue`, `backend/pkg/settings/config.go`)**: le cartelle mostrano sempre l'icona cartella pulita (senza foto di anteprima), e i file di testo (`.txt`, `Caddyfile`, ecc.) mostrano la normale icona file; miniature attive per foto e video (con badge Play).
+  - **Pulsante Condividi su mobile (`Default.vue`)**: ripristinato il pulsante **Condividi (`share`)** nella barra superiore di selezione mobile accanto a *Seleziona tutto*, *Info* e *Scarica* quando è selezionato 1 elemento (cartella o file), aprendo il modale completo di condivisione.
+  - **Titoli cartelle in Vista Galleria & Fix Home/Indietro Android (`ListingItem.vue`, `listing.css`, `Files.vue`, `Links.vue`)**: ripristinata la visibilità del titolo sulle cartelle in tutti gli step della Vista Galleria (`1–9`); sostituito `router.push` con `router.replace` + `encodeURIComponent` nel redirect di `/files/` e corretta `goHome()` per evitare loop su `history.back()` con sorgenti contenenti spazi (`Volume 1`).
+  - **Tasto menu Desktop con sidebar pinnata (`Default.vue`)**: rimosso `cursor: not-allowed` sul tasto menu quando la sidebar è fissata; cliccarlo toglie il pin (`stickySidebar: false`) e chiude/apre normalmente la sidebar.
+  - **Attribuzione Apache 2.0 (`README.md`)**: aggiunto in cima al `README.md` il riquadro di attribuzione a `gtsteffaniak/filebrowser` sotto licenza Apache 2.0.
+
+### I. Fix Definitivi da Test Reale su NAS UGREEN DXP2800 + Pixel 7 (HTTPS Share, Scroll Mobile, Nav 2 Righe, Home Volumi, Rimozione Tools/Info, Tabelle Responsive & Spazio Volumi)
+- **Condivisione HTTPS dietro Reverse Proxy (`frontend/src/utils/url.js`, `frontend/src/api/share.js`, `frontend/src/components/prompts/Share.vue`, `frontend/src/components/prompts/ShareInfo.vue`, `frontend/src/views/settings/Shares.vue`, `backend/internal/web/proxy.go`, `backend/internal/database/share/frontend.go`)**:
+  - Aggiunta `normalizeShareUrl()` sul frontend: tutti i link di condivisione (`shareURL`, `downloadURL`, QR code, copia negli appunti e gestione condivisioni) vengono sempre ricostruiti su `window.location.origin` mantenendo `https://`, dominio e porta (`:10443`), funzionando anche in incognito.
+  - Lato backend Go: supportati header `X-Forwarded-Proto` multi-valore (`firstForwardedValue`), fallback HTTPS su `Origin`/`Referer` con stesso host in `shareURLParams`, e normalizzazione dello slash finale su `http.externalUrl` in `PublicShareURL`.
+- **Fix Foto Mancanti & Spazio Vuoto su Mobile (`frontend/src/css/mobile.css`, `frontend/src/composables/useListingVirtualization.ts`, `frontend/src/views/files/ListingView.vue`)**:
+  - Sostituito `overflow-x: hidden` (che in CSS forza `overflow-y: auto` creando un secondo scroll container che bloccava `#main`) con `overflow-x: clip` e `.listing-view-root { height: auto !important; min-height: 100%; }`.
+  - Aggiunta l'opzione `disabled: () => getters.isMobile()` in `useListingVirtualization`: su smartphone tutti gli elementi della cartella (es. 150+ foto) vengono renderizzati senza finestre virtualizzate né buchi vuoti, mantenendo il lazy-loading delle miniature via `IntersectionObserver`.
+- **Barra di Navigazione a 2 Righe, Tasto Aggiorna & Breadcrumb Compatto (`frontend/src/components/files/Breadcrumbs.vue`, `frontend/src/components/Shelf.vue`, `frontend/src/views/bars/Default.vue`)**:
+  - **Riga superiore**: pulsanti **Indietro (`arrow_back`)**, **Home (`home`)** e **Aggiorna (`refresh`)** (svuota cache elenco/metadati/immagini e ricarica subito la cartella o l'elenco volumi). Posizionata sotto `header.flexbar` (`top: var(--header-height); z-index: 2`) senza alcuna sovrapposizione con la barra di selezione multipla (`z-index: 5`).
+  - **Riga inferiore**: percorso breadcrumb compatto su una sola riga scorrevole; i nomi di cartelle lunghi o multi-parola mostrano solo la prima parola seguita da `...` (es. `Fotocamera...`, `Vacanze...`), preservando i nomi brevi dei volumi (`Volume 1`).
+- **Schermata Iniziale Home con Elenco Volumi & Azzeramento Selezione (`frontend/src/views/Files.vue`, `frontend/src/views/files/ListingView.vue`, `frontend/src/components/sidebar/Links.vue`, `frontend/src/router/index.ts`, `frontend/src/store/types.ts`)**:
+  - `/files/` (apertura iniziale e click su **Home**) mostra direttamente tutte le sorgenti/volumi configurati (`Volume 1`, `Volume 2`, `Volume 3`) come card/cartelle cliccabili con barra spazio disco, invece di reindirizzare dentro `Volume 1`.
+  - Azzeramento automatico della selezione (`resetSelected()` + `setMultiple(false)`) ad ogni cambio rotta/cartella, sul click di **Indietro**/**Home**/**Aggiorna** e in `pendingHighlight` (`select: false`), eliminando le selezioni residue all'uscita dalle cartelle.
+- **Rimozione Popup Info Volumi & Sezione Tools (`frontend/src/components/sidebar/Links.vue`, `SidebarLinksEditor.vue`, `frontend/src/router/index.ts`, `frontend/src/components/settings/ActivityViewerButton.vue`, `Search.vue`, `ContextMenu.vue`, `Shelf.vue`, `backend/internal/usersidebar/links.go`)**:
+  - Rimossa completamente l'icona `(i)` e il relativo popup `IndexInfo` accanto ai volumi nella sidebar.
+  - Rimossa completamente la voce **Tools** da sidebar, editor link, menu contestuale, ricerca avanzata, pulsanti Activity Viewer e rotte Vue Router (`/tools/*` reindirizza a `/files/`), escludendo anche i relativi chunk pesanti dal bundle di produzione.
+- **Tabelle Impostazioni Responsive su Mobile (`frontend/src/components/settings/Table.vue`, `frontend/src/views/Settings.vue`)**:
+  - Su viewport `<= 768px` le tabelle in `Share management`, `API tokens` e nelle altre sezioni Impostazioni si impilano automaticamente in card leggibili con `data-label` e pulsanti azione raggruppati senza alcun overflow orizzontale (`412×760`), mantenendo inalterata la tabella su Desktop.
+- **Fix Calcolo Spazio Dischi Volumi (`backend/internal/adapters/fs/fileutils/partition_aggregate_mountinfo.go`, `frontend/src/components/sidebar/Links.vue`, `frontend/src/views/files/ListingView.vue`)**:
+  - Esclusi lato backend i filesystem virtuali/stacked Docker (`overlay`, `overlayfs`, `proc`, `sysfs`, `cgroup*`, `nsfs`, `autofs`, `squashfs`, ecc.) dall'aggregazione mountinfo (che sommavano più volte il disco da 1 TB di `/volume1` tramite i mount `overlay2` fino a `7.3 TB`).
+  - Lato frontend `Links.vue` e la vista Home Volumi usano prioritariamente `totalRoot` / `usedAltRoot` (statfs del singolo disco fisico del volume) così `Volume 1` riporta correttamente `1 TB`.
+
+### J. Rifiniture Toast Selezione Multipla, Z-Index Modali & Cerchio Selezione in Vista Elenco
+- **Auto-chiusura & Gerarchia Z-Index Modali vs Notifiche/Toast (`frontend/src/notify/message.js`, `frontend/src/store/mutations.ts`, `frontend/src/views/bars/Default.vue`, `frontend/src/components/prompts/Prompts.vue`)**:
+  - Corretto `isMultipleSelection` in `showPopup` (default `false`, impostato a `true` solo in `showMultipleSelection()`) e aggiunta l'opzione `hideMultipleSelection(keepMultiple = true)` che rimuove subito la pillola `"Multiple selection enabled"` senza azzerare `state.multiple`.
+  - Alla pressione delle azioni nella barra di selezione (`Condividi`, `Info`, `Scarica`, `Rinomina`, `Copia`, `Sposta`, `Elimina`) e all'apertura di qualsiasi modale/prompt (`mutations.showPrompt`), il banner di selezione multipla viene nascosto immediatamente.
+  - Alzato lo `z-index` dei modali `.floating-window` (`200 + index`) sopra `#notifications-container` (`20`) e `.toast-container` (`30`), mantenendo `overlay-prompt` (`999`), `ContextMenu` (`1000`) e `ExpandDropdown` (`1000`) sopra ai modali.
+- **Pillola Compatta Sopra la Barra Inferiore (`frontend/src/components/Notifications.vue`, `frontend/src/components/Toast.vue`)**:
+  - Ridotta la notifica `.notification-item--multiple` a una pillola compatta (`padding: 0.28em 0.68em 0.28em 0.48em`, `border-radius: 999px`, `font-size: 0.78em`, altezza `~26px`).
+  - Spostati `#notifications-container` e `.toast-container` sopra la barra inferiore con `bottom: calc(var(--footer-height, 42px) + 12px + var(--safe-area-bottom, 0px))` per non coprire mai lo slider Zoom.
+- **Cerchio Selezione Perfetto in Vista Elenco ai Bassi Zoom (`frontend/src/css/mobile.css`, `frontend/src/components/files/ListingItem.vue`)**:
+  - Corretto il selettore `.compact .listing-item div:first-of-type { width: unset !important; }` in `.compact .listing-item > div:not(.item-select-checkbox):first-of-type` (che schiacciava orizzontalmente `.item-select-checkbox` quando `gallerySize <= 3`).
+  - Impostate dimensioni fisse quadrate (`18×18px` in `list`/`compact`, `22×22px` nelle altre viste, `aspect-ratio: 1 / 1`, `flex: 0 0 ...`) su `.item-select-checkbox`.
+- **Modali Compatti & Pulsante Chiusura Neutro (`frontend/src/components/prompts/Prompts.vue`, `frontend/src/components/prompts/Share.vue`)**:
+  - Ridotte dimensioni massime e spaziature interne dei modali `.floating-window` (`max-width: 34em; max-height: 76dvh` su desktop; `width: min(92vw, 370px); max-height: 78dvh` su mobile `<= 768px`) con padding, font e margini compatti nel form **Condividi** (`Share.vue`).
+  - Sostituito il cerchio rosso (`#c62828`) del pulsante `.prompt-close` con uno stile neutro coerente con il tema chiaro/scuro (`background: rgb(128 128 128 / 16%)`, `color: var(--textPrimary)`, hover `rgb(128 128 128 / 28%)`).
+
+### K. Footer Sidebar (`DieFork v${version}`), Menu Azioni Selezione Mobile (`⋮`) & Pulizia `+ Azioni file`
+- **Footer Sidebar (`VERSION`, `frontend/vite.config.ts`, `frontend/src/components/sidebar/Sidebar.vue`)**:
+  - Aggiornato `VERSION` a `1.0.2` e iniettata automaticamente la costante `__APP_VERSION__` da `APP_VERSION` / `VERSION` (con pulizia BOM UTF-8) in `vite.config.ts`, così `Sidebar.vue` mostra dinamicamente **`DieFork v${version}`** senza valori fissi hardcoded mantenendo `FileBrowser Quantum`.
+  - Collegato il link **Aiuto** direttamente a `https://github.com/diego81-art/filebrowser-die` (`target="_blank"`) e rimosso il testo residuo `()` generato da `externalLinks` quando `CommitSHA` è vuoto.
+- **Azioni Mobile su Elementi Selezionati (`frontend/src/views/bars/Default.vue`)**:
+  - Aggiunto il pulsante **`⋮` (`more_vert`)** nella barra superiore di selezione multipla su mobile accanto a *Condividi*: apre il bottom-sheet `.mobile-actions-sheet` con **Rinomina** (1 elemento), **Copia**, **Sposta** ed **Elimina** (in rosso di pericolo), collegati ai rispettivi modali esistenti.
+- **Pulizia `+ Azioni file` su Mobile (`frontend/src/components/ContextMenu.vue`, `frontend/src/components/sidebar/General.vue`)**:
+  - Nascosto `+ Azioni file` nella schermata Home Volumi (`/files/`) e nascoste su mobile nel pannello `+ Azioni file` le voci amministrative `Quota di archiviazione` e `Regole di accesso`, lasciando esclusivamente **Nuova cartella**, **Nuovo file**, **Carica**, **Condividi** e **Selezione multipla**.
+
+### L. Rimozione Riquadri Grigi su Pulsanti Icona e Righe Statiche
+- **Pulsanti Icona Puliti (`frontend/src/css/base.css`, `frontend/src/css/styles.css`)**:
+  - Impostato `-webkit-tap-highlight-color: transparent` su `*` e `.action` per eliminare il flash rettangolare al tocco su mobile.
+  - Rimossi `button:hover` e `.action:hover` dalla regola globale `box-shadow: inset 0 -3em 3em var(--hoverOverlay)` e rimosso `background-color: var(--action-hover-background, rgb(0 0 0 / 12%))` da `.action:not(:disabled):hover`, mantenendo sfondo e ombra trasparenti su `:hover`, `:active`, `:focus` e `:focus-visible` con un leggero feedback di opacità (`0.72`).
+- **Righe Statiche Tabelle (`frontend/src/components/settings/Table.vue`)**:
+  - Limitato `tr:hover td { background-color: var(--hoverOverlay); }` alle sole righe cliccabili (`.settings-table__row--clickable`), eliminando lo sfondo grigio al passaggio/tocco su *Hash* e *Scadenza* nel modale **Condividi**.
 
 ---
 
 ## 2. Stato Verifiche e Build
 
-- **Frontend Lint (`npx biome lint` sui file modificati)**: superato senza errori.
+- **Frontend Lint (`npx biome lint` sui file modificati)**: superato con **0 errori e 0 warning**.
 - **Frontend TypeScript (`npm run typecheck`)**: superato senza errori.
-- **Frontend Icon Subset (`npm run icons:check`)**: aggiornato e verificato (`184` icone core).
-- **Frontend Production Build (`npm run build`)**: compilato con successo tramite Vite (`dist/`).
-- **Frontend Unit Tests (`npm run test`)**: `99` file di test, `746` test superati con Vitest.
-- **Script Dev Locale (`start-dev.ps1` & `scripts/dev-photos-server.mjs`)**: verificata sintassi PowerShell (`Parser::ParseFile`) e sintassi Node (`node --check`).
+- **Frontend Icon Subset (`npm run icons:sync` & `npm run icons:check`)**: aggiornato e verificato (`185` icone core, inclusa `refresh`).
+- **Frontend Production Build (`npm run build`)**: compilato con successo tramite Vite (`dist/`), senza i chunk Tools.
+- **Frontend Unit Tests (`npm run test`)**: `99` file di test, `747` test superati con Vitest (inclusi i nuovi test su `normalizeShareUrl` HTTPS).
+- **Verifica Visiva Browser (`Pixel 7 412×760` e `Desktop 1280×800`)**: verificati Home Volumi, spazio `Volume 1` (`1.0 TB`), assenza `(i)` e `Tools`, scroll completo su cartella da `150` foto senza buchi vuoti, barra 2 righe + breadcrumb compatto (`Volume 1 › Fotocamera... › Vacanze...`), zero selezioni residue su Indietro/Home, zero sovrapposizioni con barra selezione multipla, card responsive senza overflow in `Share management` e `API tokens`, cerchi `18×18px` perfetti in Vista Elenco al livello zoom minimo `1`, pillola `"Selezione multipla abilitata"` (`25.75px` alta) posizionata `18.64px` sopra `#status-bar` / slider Zoom, e scomparsa immediata della pillola all'apertura del modale **Condividi** (`z-index: 200` > `30`/`20`).
+- **Script Dev Locale (`start-dev.ps1` & `scripts/dev-photos-server.mjs`)**: verificata sintassi Node (`node --check`), aggiornato dev server con 3 volumi simulati (`Volume 1`/`2`/`3`), cartella da 150 foto e endpoint mock token/condivisioni.
 - **Backend Go & Docker (`_docker/Dockerfile`)**: verificato `_docker/Dockerfile` multi-stage (`ffmpeg` + `golang:alpine` + `node:slim` + `alpine:latest` con `USER filebrowser` UID 1000, porta `80`). *(Nota: in questo ambiente Windows locale non sono installati `go` né `docker`; la compilazione completa backend + frontend avviene automaticamente eseguendo `docker build` sull'host Docker o sul NAS).*
 
 ---

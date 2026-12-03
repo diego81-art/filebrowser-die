@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Sdílení smazáno",
     "notice": "Poznámka: vytvořením sdílení zpřístupníte obsah mimo aplikaci a platí pro něj jiná pravidla přístupu. Pokud sdílení nezabezpečíte, může ho otevřít kdokoli s odkazem.",
     "readOnlySourceNotice": "Tento zdroj je pouze pro čtení. Sdílení pro nahrávání a oprávnění k úpravám souborů jsou vypnutá.",
     "disableAnonymous": "Zakázat anonymní přístup",

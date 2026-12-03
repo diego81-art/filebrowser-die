@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "已刪除分享",
     "notice": "注意：建立分享後，內容會更容易對外公開，且存取規則也不同。如果未妥善設定安全性，任何人都可能存取。",
     "readOnlySourceNotice": "此來源為唯讀。上傳共用和修改檔案的權限已停用。",
     "disableAnonymous": "停用匿名存取",

@@ -8,6 +8,42 @@
       </h2>
     </div>
 
+    <!-- Home Volumes List -->
+    <div
+      v-else-if="isVolumesHome"
+      ref="listingView"
+      class="volumes-home-container"
+      :class="`volumes-home--${volumesLayoutClass}`"
+    >
+      <h2 v-if="volumeCards.length === 0" class="message font-size-large">
+        <i class="material-symbols-outlined">sentiment_dissatisfied</i>
+        <span>{{ t("index.noSources") }}</span>
+      </h2>
+      <div v-else class="volumes-home-grid" role="list" :aria-label="t('general.home', { suffix: '' })">
+        <a
+          v-for="vol in volumeCards"
+          :key="vol.name"
+          :href="vol.href"
+          class="volume-card clickable no-select"
+          role="listitem"
+          :aria-label="vol.name"
+          @click.prevent="openVolume(vol.name)"
+        >
+          <div class="volume-card__icon">
+            <i class="material-symbols">folder</i>
+          </div>
+          <div class="volume-card__body">
+            <span class="volume-card__name">{{ vol.name }}</span>
+            <span v-if="vol.usageText" class="volume-card__usage">{{ vol.usageText }}</span>
+            <div v-if="vol.usagePercent !== null" class="volume-card__bar" aria-hidden="true">
+              <div class="volume-card__bar-fill" :style="{ width: `${vol.usagePercent}%` }"></div>
+            </div>
+          </div>
+          <i class="material-symbols volume-card__chevron" aria-hidden="true">chevron_right</i>
+        </a>
+      </div>
+    </div>
+
     <!-- listing container -->
     <div
       v-else
@@ -124,10 +160,13 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch } from "vue";
+import { router } from "@/router/index.ts";
 import { useI18n } from "@/i18n/index.ts";
 import { readAllDirectoryEntries } from "@/utils/upload.ts";
 import { state, mutations, getters } from "@/store/index.ts";
 import { eventBus } from "@/store/eventBus.ts";
+import { globalVars } from "@/utils/constants.ts";
+import { getHumanReadableFilesize } from "@/utils/filesizes.js";
 import Item from "@/components/files/ListingItem.vue";
 import Upload from "@/components/prompts/Upload.vue";
 import LoadingSpinner from "@/components/LoadingSpinner.vue";
@@ -201,22 +240,57 @@ const sections = computed(() => [
 const listingViewMode = computed(() => getters.viewMode());
 const selectedCount = computed(() => state.selected.length);
 const req = computed(() => state.req);
+const isVolumesHome = computed(() => !getters.isShare() && Boolean(req.value?.isVolumesHome));
+const volumesLayoutClass = computed(() => {
+  const mode = listingViewMode.value;
+  if (mode === "list" || mode === "compact") return "list";
+  return "grid";
+});
+const volumeCards = computed(() => {
+  const itemsList = Array.isArray(req.value?.items) ? req.value.items : [];
+  const baseURL = globalVars.baseURL || "/";
+  return itemsList.map((item) => {
+    const info = state.sources?.info?.[item.name];
+    const total = (info?.totalRoot && info.totalRoot > 0) ? info.totalRoot : (info?.total || 0);
+    const used = (info?.usedAltRoot && info.usedAltRoot > 0)
+      ? info.usedAltRoot
+      : (info?.usedAlt && info.usedAlt > 0)
+        ? info.usedAlt
+        : (info?.used || 0);
+    const hasUsage = total > 0;
+    const usagePercent = hasUsage ? Math.min(100, Math.max(0, Math.round((used / total) * 100))) : null;
+    const usageText = hasUsage
+      ? `${getHumanReadableFilesize(used)} / ${getHumanReadableFilesize(total)}`
+      : "";
+    return {
+      name: item.name,
+      href: `${baseURL}files/${encodeURIComponent(item.name)}/`,
+      usageText,
+      usagePercent,
+    };
+  });
+});
+
+function openVolume(sourceName: string) {
+  mutations.resetSelected();
+  mutations.setMultiple(false);
+  void router.push({ path: `/files/${encodeURIComponent(sourceName)}/` });
+}
+
 const loading = computed(() => getters.isLoading());
 const containerStyles = computed(() => {
   // Dynamic padding-top: applied to the entire container (loading spinner + listing items)
-  const isEmpty = numDirs.value + numFiles.value + numPinned.value === 0;
-  const isRootPath = state.req.path === "/" || !state.req.path;
-  const hasBreadcrumbs = !isRootPath || (getters.isShare() && state.req?.type === "directory");
+  // Accounts for the 2-row navigation & compact breadcrumb shelf (plus ListingHeader on desktop list views)
+  const isEmpty = !isVolumesHome.value && numDirs.value + numFiles.value + numPinned.value === 0;
+  const hasBreadcrumbs = getters.showBreadCrumbs ? getters.showBreadCrumbs() : true;
   const mode = listingViewMode.value;
-  const hasListingHeader = !isEmpty && !getters.isMobile() && (mode === "list" || mode === "compact");
-  if (isEmpty) {
-    return { "padding-top": hasBreadcrumbs ? "4.1em" : "0.75em" };
-  }
+  const hasListingHeader = !isVolumesHome.value && !isEmpty && !getters.isMobile() && (mode === "list" || mode === "compact");
+  const navShelfHeight = getters.isMobile() ? "5.4em" : "5.65em";
   if (hasBreadcrumbs && hasListingHeader) {
-    return { "padding-top": "7.51em" };
+    return { "padding-top": "8.9em" };
   }
   if (hasBreadcrumbs) {
-    return { "padding-top": "4.1em" };
+    return { "padding-top": navShelfHeight };
   }
   if (hasListingHeader) {
     return { "padding-top": "4.29em" };
@@ -227,7 +301,8 @@ const isListingView = () => getters.currentView() === "listingView";
 
 const { itemStyles, numColumns } = useListingLayout({ container: listingView });
 
-// Only renders the rows around the screen when the folder is big
+// Only renders the rows around the screen when the folder is big on desktop;
+// disabled on mobile so touch scrolling never hits empty virtualized gaps.
 const virtual = useListingVirtualization({
   container: listingView,
   groups: () => [
@@ -237,6 +312,7 @@ const virtual = useListingVirtualization({
   ],
   columnsHint: () => numColumns.value,
   register: true,
+  disabled: () => getters.isMobile(),
 });
 
 const { isRectangleSelecting, rectangleStyle } = useMouseSelection({
@@ -660,5 +736,117 @@ async function handleDrop(event: Event) {
 
 .drop-indicator-content i {
   font-size: 4em;
+}
+
+/* Home Volumes Grid / List */
+.volumes-home-container {
+  padding: 0.5em 0.5em 4em;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.volumes-home-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.75em;
+  width: 100%;
+}
+
+.volumes-home--list .volumes-home-grid {
+  grid-template-columns: 1fr;
+  gap: 0.45em;
+}
+
+.volume-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  padding: 0.9em 1em;
+  border-radius: var(--borderRadius);
+  background: var(--surfacePrimary);
+  border: 1px solid color-mix(in srgb, var(--divider) 70%, transparent);
+  color: var(--textPrimary);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.volume-card:hover {
+  background: var(--hoverOverlay);
+  border-color: var(--primaryColor);
+}
+
+.volume-card__icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75em;
+  height: 2.75em;
+  border-radius: 0.65em;
+  background: color-mix(in srgb, var(--primaryColor) 14%, transparent);
+  color: var(--primaryColor);
+}
+
+.volume-card__icon i {
+  font-size: 1.75em;
+}
+
+.volume-card__body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+}
+
+.volume-card__name {
+  font-weight: 600;
+  font-size: 1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.volume-card__usage {
+  font-size: 0.8em;
+  color: var(--textSecondary);
+}
+
+.volume-card__bar {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--divider) 75%, transparent);
+  overflow: hidden;
+  margin-top: 0.15em;
+}
+
+.volume-card__bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primaryColor);
+}
+
+.volume-card__chevron {
+  flex: 0 0 auto;
+  color: var(--textSecondary);
+  opacity: 0.6;
+  font-size: 1.3em;
+}
+
+@media (width <= 768px) {
+  .volumes-home-container {
+    padding: 0.35em 0.35em 4.5em;
+  }
+
+  .volumes-home-grid {
+    grid-template-columns: 1fr;
+    gap: 0.55em;
+  }
+
+  .volume-card {
+    padding: 0.8em 0.9em;
+  }
 }
 </style>

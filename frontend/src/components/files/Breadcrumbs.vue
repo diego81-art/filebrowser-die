@@ -1,96 +1,194 @@
 <template>
-  <div v-if="showBreadcrumbsBar" id="breadcrumbs" :class="{ 'has-up-button': canGoUp }">
-    <button
-      v-if="canGoUp"
-      type="button"
-      class="breadcrumb-up-button"
-      :aria-label="t('general.back')"
-      :title="t('general.back')"
-      @click="goUp"
-    >
-      <i class="material-symbols">arrow_back</i>
-    </button>
-    <ul>
-      <li>
-        <router-link :to="base" :aria-label="shareHomeLabel || t('general.home')" :title="shareHomeLabel || t('general.home')"
-          :class="{ 'drag-over': dragOverItem?.type === 'home', 'context-item': isSelected(homeLink) }"
-          @dragenter.prevent="dragEnter($event, homeLink)"
-          @dragleave.prevent="dragLeave($event, homeLink)"
-          @dragover.prevent="dragOver($event, homeLink)"
-          @drop.prevent="drop($event, homeLink)"
-          @contextmenu.prevent.stop="openMenu($event, homeLink)">
-          <i class="material-symbols">home</i>
-          <span v-if="isShare && shareHomeLabel && items.length === 0" class="breadcrumb-text breadcrumb-share-home">{{ shareHomeLabel }}</span>
-        </router-link>
-      </li>
-      <li class="item" v-for="(link, index) in items" :key="index">
-        <router-link
-          :to="link.url"
-          :aria-label="`breadcrumb-link-${link.name}`"
-          :title="link.name"
-          :class="{
-            'drag-over': dragOverItem?.path === link.path,
-            'context-item': isSelected(link),
-          }"
-          @dragenter="dragEnter($event, link)"
-          @dragleave="dragLeave($event, link)"
-          @dragover="dragOver($event, link)"
-          @drop="drop($event, link)"
-          @contextmenu.prevent.stop="openMenu($event, link)">
-          <span class="breadcrumb-text">{{ link.name }}</span>
-        </router-link>
-      </li>
-    </ul>
+  <div v-if="showBreadcrumbsBar" id="breadcrumbs">
+    <!-- Row 1: Quick navigation & refresh controls -->
+    <div class="nav-actions-row">
+      <button
+        type="button"
+        class="nav-action-button"
+        :disabled="!canGoUp"
+        :aria-label="t('general.back', { suffix: '' })"
+        :title="t('general.back', { suffix: '' })"
+        @click="goUp"
+      >
+        <i class="material-symbols">arrow_back</i>
+      </button>
+      <button
+        type="button"
+        class="nav-action-button"
+        :class="{ active: isAtHome }"
+        :aria-label="shareHomeLabel || t('general.home', { suffix: '' })"
+        :title="shareHomeLabel || t('general.home', { suffix: '' })"
+        @click="goHome"
+      >
+        <i class="material-symbols">home</i>
+      </button>
+      <button
+        type="button"
+        class="nav-action-button"
+        :class="{ 'is-refreshing': refreshing }"
+        :aria-label="t('buttons.refresh')"
+        :title="t('buttons.refresh')"
+        @click="refreshCurrent"
+      >
+        <i class="material-symbols">refresh</i>
+      </button>
+    </div>
+
+    <!-- Row 2: Compact breadcrumb path tree -->
+    <div ref="pathRowRef" class="nav-path-row">
+      <ul>
+        <li v-if="isVolumesHome" class="item item--root">
+          <span class="breadcrumb-static" :title="t('general.home', { suffix: '' })">
+            <span class="breadcrumb-text">{{ t('general.home', { suffix: '' }) }}</span>
+          </span>
+        </li>
+        <template v-else>
+          <li class="item item--root">
+            <router-link
+              :to="base"
+              :aria-label="rootCrumbFullLabel"
+              :title="rootCrumbFullLabel"
+              :class="{ 'drag-over': dragOverItem?.type === 'home', 'context-item': isSelected(homeLink) }"
+              @click="onCrumbClick"
+              @dragenter.prevent="dragEnter($event, homeLink)"
+              @dragleave.prevent="dragLeave($event, homeLink)"
+              @dragover.prevent="dragOver($event, homeLink)"
+              @drop.prevent="drop($event, homeLink)"
+              @contextmenu.prevent.stop="openMenu($event, homeLink)"
+            >
+              <span class="breadcrumb-text">{{ rootCrumbDisplayLabel }}</span>
+            </router-link>
+          </li>
+          <li class="item" v-for="(link, index) in items" :key="`${link.path}-${index}`">
+            <i class="material-symbols breadcrumb-sep" aria-hidden="true">chevron_right</i>
+            <router-link
+              :to="link.url"
+              :aria-label="`breadcrumb-link-${link.name}`"
+              :title="link.name"
+              :class="{
+                'drag-over': dragOverItem?.path === link.path,
+                'context-item': isSelected(link),
+                'is-current': index === items.length - 1,
+              }"
+              @click="onCrumbClick"
+              @dragenter="dragEnter($event, link)"
+              @dragleave="dragLeave($event, link)"
+              @dragover="dragOver($event, link)"
+              @drop="drop($event, link)"
+              @contextmenu.prevent.stop="openMenu($event, link)"
+            >
+              <span class="breadcrumb-text">{{ link.displayName }}</span>
+            </router-link>
+          </li>
+        </template>
+      </ul>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from "vue";
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useRouter } from "vue-router";
 import { useI18n } from "@/i18n/index.ts";
-import { resourcesApi } from "@/api/index.js";
+import { resourcesApi, settingsApi } from "@/api/index.js";
 import { notify } from "@/notify/index.ts";
 import { getters, mutations, state } from "@/store/index.ts";
 import { encodedPath, joinPath } from "@/utils/url.js";
 import { goToItemNotificationButton } from "@/utils/notificationActions.js";
 import { notifyMoveCopyFailure } from "@/utils/appNotifications.js";
+import { invalidateDirMetadataCache } from "@/utils/cache/metadataCache.ts";
+import { clearListingCache } from "@/utils/cache/listingCache.ts";
+import { clearImageCache } from "@/utils/cache/imageCache.ts";
 
 type BreadcrumbType = "home" | "normal" | "truncated";
 
 interface BreadcrumbLink {
   name: string;
+  displayName: string;
   url: string;
   path: string;
   type: BreadcrumbType;
 }
 
 const INTERNAL_DRAG_TYPE = "application/x-filebrowser-internal-drag";
+const MAX_SINGLE_WORD_CHARS = 12;
+
+/**
+ * Compact folder label for the breadcrumb bar:
+ * - Multi-word names show the first word followed by "..." (e.g. "Fotocamera Pixel 7" -> "Fotocamera...").
+ * - Long single-word names are truncated with "..." so many path levels fit on a single row.
+ */
+function formatCompactBreadcrumbLabel(rawName: string, keepShortMultiWord = false): string {
+  const trimmed = (rawName || "").trim();
+  if (!trimmed) return "";
+
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length > 1) {
+    // Keep short volume labels like "Volume 1" distinguishable when requested
+    if (keepShortMultiWord && trimmed.length <= MAX_SINGLE_WORD_CHARS) {
+      return trimmed;
+    }
+    const firstWord = words[0] ?? trimmed;
+    if (firstWord.length > MAX_SINGLE_WORD_CHARS) {
+      return `${firstWord.slice(0, MAX_SINGLE_WORD_CHARS - 1)}...`;
+    }
+    return `${firstWord}...`;
+  }
+
+  if (trimmed.length > MAX_SINGLE_WORD_CHARS) {
+    const tokenMatch = /^([^_-]{2,12})[_-]/.exec(trimmed);
+    if (tokenMatch?.[1]) {
+      return `${tokenMatch[1]}...`;
+    }
+    return `${trimmed.slice(0, MAX_SINGLE_WORD_CHARS - 1)}...`;
+  }
+  return trimmed;
+}
 
 const { t } = useI18n();
 const router = useRouter();
 
-const dragOverItem = ref<BreadcrumbLink | null>(null); // Track which breadcrumb is being dragged over
+const dragOverItem = ref<BreadcrumbLink | null>(null);
+const pathRowRef = useTemplateRef<HTMLElement>("pathRowRef");
+const refreshing = ref(false);
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 const isShare = computed(() => getters.isShare());
+const isVolumesHome = computed(() => !isShare.value && Boolean(state.req?.isVolumesHome || !state.req?.source));
 const shareHomeLabel = computed(() => state.shareInfo?.title || state.req?.name || "");
-const base = computed(() =>
-  isShare.value ? getters.sharePathBase() : `/files/${state.req.source}/`,
-);
-const isDroppable = computed(() => !!getters.sourcePermissions().modify);
+const base = computed(() => {
+  if (isShare.value) return getters.sharePathBase();
+  if (isVolumesHome.value) return "/files/";
+  return `/files/${encodeURIComponent(state.req.source || "")}/`;
+});
+const isDroppable = computed(() => !isVolumesHome.value && !!getters.sourcePermissions().modify);
+
+const rootCrumbFullLabel = computed(() => {
+  if (isShare.value) return shareHomeLabel.value || t("general.home", { suffix: "" });
+  return state.req?.source || t("general.home", { suffix: "" });
+});
+
+const rootCrumbDisplayLabel = computed(() => {
+  if (isShare.value) {
+    return formatCompactBreadcrumbLabel(rootCrumbFullLabel.value, false);
+  }
+  return formatCompactBreadcrumbLabel(rootCrumbFullLabel.value, true);
+});
 
 const homeLink = computed<BreadcrumbLink>(() => ({
-  name: t("general.home"),
+  name: rootCrumbFullLabel.value,
+  displayName: rootCrumbDisplayLabel.value,
   url: base.value,
   path: "/",
   type: "home",
 }));
 
 const items = computed<BreadcrumbLink[]>(() => {
+  if (isVolumesHome.value) return [];
   const req = state.req;
   if (!req.path) return [];
   const originalParts = req.path.split("/");
   const encodedParts = encodedPath(req.path).split("/");
-  // Remove empty strings from both arrays
   if (originalParts[0] === "") {
     originalParts.shift();
     encodedParts.shift();
@@ -108,31 +206,98 @@ const items = computed<BreadcrumbLink[]>(() => {
     accumulatedPath = accumulatedPath ? `${accumulatedPath}/${origPart}` : origPart;
     breadcrumbs.push({
       name: origPart,
+      displayName: formatCompactBreadcrumbLabel(origPart, false),
       url: buildRef,
       path: `/${accumulatedPath}`,
       type: "normal",
     });
   }
-  if (breadcrumbs.length > 3) {
-    breadcrumbs.splice(0, breadcrumbs.length - 4);
-    const [first] = breadcrumbs;
-    if (first) {
-      breadcrumbs[0] = { name: "...", url: first.url, path: first.path, type: "truncated" };
-    }
-  }
   return breadcrumbs;
 });
 
-const showBreadcrumbsBar = computed(
-  () => items.value.length > 0 || (isShare.value && state.req?.type === "directory"),
-);
-const canGoUp = computed(() => items.value.length > 0);
+const showBreadcrumbsBar = computed(() => getters.currentView() === "listingView");
+
+const isAtHome = computed(() => {
+  if (isShare.value) return items.value.length === 0;
+  return isVolumesHome.value;
+});
+
+const canGoUp = computed(() => {
+  if (isShare.value) return items.value.length > 0;
+  return !isVolumesHome.value;
+});
+
+function onCrumbClick() {
+  mutations.resetSelected();
+  mutations.setMultiple(false);
+}
 
 function goUp() {
   if (!canGoUp.value) return;
-  const parentUrl = items.value.length >= 2 ? (items.value.at(-2)?.url ?? base.value) : base.value;
-  void router.push({ path: parentUrl });
+  mutations.resetSelected();
+  mutations.setMultiple(false);
+  if (items.value.length >= 2) {
+    const parentUrl = items.value.at(-2)?.url ?? base.value;
+    void router.push({ path: parentUrl });
+    return;
+  }
+  if (items.value.length === 1) {
+    void router.push({ path: base.value });
+    return;
+  }
+  // At root of a Volume -> go back to Home Volumes overview
+  if (!isShare.value) {
+    void router.push({ path: "/files/" });
+  }
 }
+
+function goHome() {
+  mutations.resetSelected();
+  mutations.setMultiple(false);
+  const target = isShare.value ? base.value : "/files/";
+  if (state.route.path !== target) {
+    void router.push({ path: target });
+  }
+}
+
+async function refreshCurrent() {
+  mutations.resetSelected();
+  mutations.setMultiple(false);
+  refreshing.value = true;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshing.value = false;
+  }, 550);
+
+  if (isVolumesHome.value) {
+    try {
+      const sourceinfo = await settingsApi.sources();
+      mutations.updateSourceInfo(sourceinfo);
+    } catch (err) {
+      console.error("Failed to refresh sources:", err);
+    }
+    mutations.setReload(true);
+    return;
+  }
+
+  invalidateDirMetadataCache();
+  clearListingCache();
+  clearImageCache();
+  mutations.setReload(true);
+}
+
+// Keep the rightmost (current) breadcrumb visible when navigating into deep folders
+watch(
+  () => [state.req?.source, state.req?.path, items.value.length],
+  async () => {
+    await nextTick();
+    const row = pathRowRef.value;
+    if (row) {
+      row.scrollLeft = row.scrollWidth;
+    }
+  },
+  { immediate: true },
+);
 
 /** Name of the folder a breadcrumb stands for ("..." and home have no name of their own). */
 function linkName(link: BreadcrumbLink, source: string): string {
@@ -187,6 +352,7 @@ function isSelected(link: BreadcrumbLink): boolean {
 }
 
 function openMenu(event: MouseEvent, link: BreadcrumbLink) {
+  if (isVolumesHome.value || getters.isMobile()) return;
   if (getters.currentPromptName() === "ContextMenu") return;
   mutations.resetSelected();
   const source = state.req.source || state.sources?.current || "";
@@ -217,14 +383,16 @@ function openMenu(event: MouseEvent, link: BreadcrumbLink) {
 }
 
 onMounted(() => window.addEventListener("dragend", clearDragState));
-onBeforeUnmount(() => window.removeEventListener("dragend", clearDragState));
+onBeforeUnmount(() => {
+  window.removeEventListener("dragend", clearDragState);
+  if (refreshTimer) clearTimeout(refreshTimer);
+});
 
 function isInternalDrag(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes(INTERNAL_DRAG_TYPE);
 }
 
 function dragEnter(event: DragEvent, link: BreadcrumbLink) {
-  // Don't allow drag over "..." (is a truncated breadcrumb)
   if (!isDroppable.value || link.type === "truncated") return;
   if (!isInternalDrag(event)) return;
   event.preventDefault();
@@ -238,7 +406,6 @@ function dragOver(event: DragEvent, link: BreadcrumbLink) {
 }
 
 function dragLeave(event: DragEvent, link: BreadcrumbLink) {
-  // Don't clear drag state if we're just moving to a child element
   if ((event.currentTarget as Node | null)?.contains(event.relatedTarget as Node | null)) {
     return;
   }
@@ -264,14 +431,12 @@ interface MoveItem {
   name: string;
 }
 
-// Normalize paths for comparison
 function normalizePath(path: string | undefined): string {
   if (!path || path === "/") return "/";
-  return path.replace(/\/$/, ""); // Remove trailing slash
+  return path.replace(/\/$/, "");
 }
 
 async function drop(event: DragEvent, link: BreadcrumbLink) {
-  // Don't allow drop on "..."
   if (link.type === "truncated") return;
   if (!isDroppable.value) return;
 
@@ -281,7 +446,6 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 
   if (!isInternalDrag(event)) return;
 
-  // Get the target path for this breadcrumb
   const targetPath = link.path;
   const currentPath = state.req.path;
   const source = state.req.source ?? "";
@@ -294,7 +458,6 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
     return;
   }
 
-  // Build list of items to move from selected items
   let itemsToMove: MoveItem[] = [];
   for (const i of state.selected) {
     if (typeof i !== "number" || i < 0 || i >= state.req.items.length) continue;
@@ -315,15 +478,11 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
     });
   }
 
-  // Filter out invalid moves
   itemsToMove = itemsToMove.filter((item) => {
     if (item.from === item.to) return false;
-
-    // Prevent moving a directory into itself -- likely never will happen but just in case
     if (item.itemType === "directory") {
       const fromDir = normalizePath(item.from);
       const toDir = normalizePath(item.to);
-      // Check if destination is inside the directory
       if (toDir.startsWith(`${fromDir}/`)) {
         return false;
       }
@@ -331,7 +490,6 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
     return true;
   });
 
-  // Check for conflicts in target directory
   let targetDirItems: { name: string }[] = [];
   try {
     if (isShareMove) {
@@ -346,9 +504,8 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
     return;
   }
 
-  // if any item conflics will show replace-rename prompt later
   const conflict = itemsToMove.some((item) => {
-    const itemName = item.to.split("/").pop(); // Extract filename from destination path
+    const itemName = item.to.split("/").pop();
     return targetDirItems.some((targetItem) => targetItem.name === itemName);
   });
 
@@ -402,154 +559,156 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 <style scoped>
 #breadcrumbs {
   display: flex;
-  align-items: center;
-  gap: 0.4em;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-direction: column;
+  gap: 0.3em;
+  width: 100%;
+  padding-bottom: 0.35em;
 }
 
-.breadcrumb-up-button {
+.nav-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.nav-action-button {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2.55em;
-  height: 2.55em;
-  margin-bottom: 0.5em;
-  border: 0;
+  width: 2.35em;
+  height: 2.35em;
+  border: 1px solid color-mix(in srgb, var(--divider) 70%, transparent);
   border-radius: 50%;
   background: var(--surfacePrimary);
   color: var(--textPrimary);
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
 }
 
-.breadcrumb-up-button:hover {
+.nav-action-button:hover:not(:disabled) {
   background: var(--primaryColor);
+  border-color: var(--primaryColor);
   color: white;
 }
 
-.breadcrumb-up-button i {
-  font-size: 1.25em;
+.nav-action-button.active {
+  background: color-mix(in srgb, var(--primaryColor) 16%, var(--surfacePrimary));
+  border-color: color-mix(in srgb, var(--primaryColor) 45%, var(--divider));
+  color: var(--primaryColor);
 }
 
-.breadcrumb-share-home {
-  margin-left: 0.45em;
-  font-weight: 500;
+.nav-action-button:disabled {
+  opacity: 0.38;
+  cursor: default;
 }
 
-#breadcrumbs::-webkit-scrollbar {
+.nav-action-button i {
+  font-size: 1.2em;
+}
+
+.nav-action-button.is-refreshing i {
+  animation: nav-spin 0.55s linear;
+}
+
+@keyframes nav-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.nav-path-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-path-row::-webkit-scrollbar {
   display: none;
-}
-
-#breadcrumbs * {
-  box-sizing: unset;
 }
 
 #breadcrumbs ul {
   display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.15em;
   margin: 0;
   padding: 0;
-  margin-bottom: 0.5em;
-}
-
-#breadcrumbs ul li {
-  display: inline-block;
-  position: relative;
-}
-
-#breadcrumbs ul li a {
-  display: flex;
-  height: 0.85em;
-  background: var(--surfacePrimary);
-  text-align: center;
-  padding: 0.85em;
-  padding-right: 1.6em;
-  padding-left: 1.7em;
-  position: relative;
-  text-decoration: none;
-  color: var(--textPrimary);
-  border-radius: 0;
-  align-content: center;
-  align-items: center;
-  transition: background-color 0.2s ease, color 0.2s ease, padding-left 0.2s ease,
-    padding-right 0.2s ease, margin-right 0.2s ease, border-radius 0.2s ease, clip-path 0.2s ease;
-  user-select: none;
-  white-space: nowrap;
-  max-width: 90vw;
-  --chevron-depth: calc(1.275em + 1px);
-  --has-left-notch: 1;
-  --has-right-point: 1;
-  clip-path: polygon(
-    0 0,
-    calc(100% - var(--has-right-point) * var(--chevron-depth)) 0,
-    100% 50%,
-    calc(100% - var(--has-right-point) * var(--chevron-depth)) 100%,
-    0 100%,
-    calc(var(--has-left-notch) * var(--chevron-depth)) 50%);
-  margin-right: -1em;
-}
-
-#breadcrumbs ul li a .breadcrumb-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  list-style: none;
   min-width: 0;
 }
 
-#breadcrumbs ul li:first-child a {
-  border-top-left-radius: 0.85em;
-  border-bottom-left-radius: 0.85em;
-  --has-left-notch: 0;
-  padding-left: 1.1em;
+#breadcrumbs ul li {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
-#breadcrumbs ul li:last-child a {
-  padding-right: 1.275em;
-  border-top-right-radius: 0.85em;
-  border-bottom-right-radius: 0.85em;
-  --has-right-point: 0;
-  margin-right: 0;
+.breadcrumb-sep {
+  font-size: 1.05em;
+  color: var(--textSecondary);
+  opacity: 0.7;
+  user-select: none;
+  margin: 0 -0.05em;
+}
+
+#breadcrumbs ul li a,
+#breadcrumbs ul li .breadcrumb-static {
+  display: inline-flex;
+  align-items: center;
+  height: 1.85em;
+  padding: 0 0.65em;
+  border-radius: 999px;
+  background: var(--surfacePrimary);
+  border: 1px solid color-mix(in srgb, var(--divider) 55%, transparent);
+  color: var(--textPrimary);
+  text-decoration: none;
+  font-size: 0.85em;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+#breadcrumbs ul li a.is-current,
+#breadcrumbs ul li .breadcrumb-static {
+  background: color-mix(in srgb, var(--primaryColor) 14%, var(--surfacePrimary));
+  border-color: color-mix(in srgb, var(--primaryColor) 38%, var(--divider));
+  color: var(--primaryColor);
+  font-weight: 600;
+}
+
+#breadcrumbs ul li a .breadcrumb-text,
+#breadcrumbs ul li .breadcrumb-static .breadcrumb-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 #breadcrumbs ul li a:hover {
   background: var(--primaryColor);
+  border-color: var(--primaryColor);
   color: white;
 }
 
 #breadcrumbs ul li a.context-item {
-  --highlight-border: var(--borderWidth);
   background: var(--primaryColor);
+  border-color: var(--primaryColor);
   color: white;
 }
 
-#breadcrumbs ul li a.context-item::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: calc(var(--highlight-border) - 1px);
-  background: color-mix(in srgb, var(--primaryColor) 50%, var(--surfacePrimary));
-  clip-path: polygon(
-    calc(var(--has-left-notch) * 1.414 * var(--highlight-border)) 0,
-    calc(100% - var(--has-right-point) * (var(--chevron-depth) - 0.586 * var(--highlight-border))) 0,
-    calc(100% - var(--has-right-point) * 0.414 * var(--highlight-border)) 50%,
-    calc(100% - var(--has-right-point) * (var(--chevron-depth) - 0.586 * var(--highlight-border))) 100%,
-    calc(var(--has-left-notch) * 1.414 * var(--highlight-border)) 100%,
-    calc(var(--has-left-notch) * (var(--chevron-depth) + 0.414 * var(--highlight-border))) 50%);
-}
-
-#breadcrumbs ul li:first-child a.context-item::before {
-  border-radius: calc(0.85em - var(--highlight-border)) 0 0 calc(0.85em - var(--highlight-border));
-}
-
-#breadcrumbs ul li:last-child a.context-item::before {
-  border-radius: 0 calc(0.85em - var(--highlight-border)) calc(0.85em - var(--highlight-border)) 0;
-}
-
 .drag-over {
-  background: var(--primaryColor) !important; /* Needs !important to make the hover effect work when dragging items */
+  background: var(--primaryColor) !important;
   color: white !important;
-  z-index: 2;
+  border-color: var(--primaryColor) !important;
   animation: breadcrumb-pulse 0.5s ease-in-out infinite;
 }
 
@@ -560,17 +719,25 @@ async function drop(event: DragEvent, link: BreadcrumbLink) {
 }
 
 @media (width <= 768px) {
-  #breadcrumbs ul li a {
-    max-width: min(55vw, 14em);
+  #breadcrumbs {
+    gap: 0.25em;
+    padding-bottom: 0.25em;
   }
 
-  .breadcrumb-up-button {
-    width: 2.15em;
-    height: 2.15em;
+  .nav-action-button {
+    width: 36px;
+    height: 36px;
   }
 
-  .breadcrumb-up-button i {
-    font-size: 1.1em;
+  .nav-action-button i {
+    font-size: 20px;
+  }
+
+  #breadcrumbs ul li a,
+  #breadcrumbs ul li .breadcrumb-static {
+    height: 1.75em;
+    padding: 0 0.55em;
+    font-size: 0.82em;
   }
 }
 </style>

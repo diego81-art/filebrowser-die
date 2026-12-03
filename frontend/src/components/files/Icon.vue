@@ -5,9 +5,8 @@
     ref="tileEl"
     class="image-preview"
   >
-    <!-- Overlay icons (folder/animation/video play) -->
+    <!-- Overlay icons (animation/video play) -->
     <i v-if="hasPreviewImage && hasMotion && isFile" class="material-symbols-outlined overlay-icon">animation</i>
-    <i v-else-if="hasPreviewImage && !isFile" class="material-symbols overlay-icon">folder</i>
     <i v-if="isShared" class="material-symbols overlay-icon">group</i>
     <span v-if="hasPreviewImage && isVideo && isFile" class="video-play-badge" aria-hidden="true">
       <i class="material-symbols">play_arrow</i>
@@ -184,7 +183,8 @@ const previewAllowed = computed(() => {
   if ((simpleType === "document" || simpleType === "text") && !perms.office) {
     return false;
   }
-  if (!perms.folder && props.mimetype === "directory") {
+  // Folders always render a clean folder icon without photo thumbnails
+  if (props.mimetype === "directory" || props.isDir) {
     return false;
   }
   // 3D models - show preview thumbnails (if backend provides them)

@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"path/filepath"
+	"strings"
 
 	"github.com/gtsteffaniak/filebrowser/backend/internal/database/users"
 	"github.com/gtsteffaniak/filebrowser/backend/internal/utils"
@@ -72,21 +73,22 @@ func prepForFrontendOne(link *Share, viewer *users.User, r *http.Request, public
 
 // PublicShareURL builds share/download URLs using pre-resolved host and scheme (see web/proxy.go).
 func PublicShareURL(host, scheme, hash string, isDirectDownload bool, hasPassword bool) string {
+	externalURL := strings.TrimSuffix(settings.Config.Http.ExternalUrl, "/")
 	if isDirectDownload && hasPassword {
-		if settings.Config.Http.ExternalUrl != "" {
+		if externalURL != "" {
 			return fmt.Sprintf("%s%spublic/share/%s?download=true",
-				settings.Config.Http.ExternalUrl, settings.Config.Http.BaseURL, hash)
+				externalURL, settings.Config.Http.BaseURL, hash)
 		}
 		return fmt.Sprintf("%s://%s%spublic/share/%s?download=true", scheme, host, settings.Config.Http.BaseURL, hash)
 	}
 
-	if settings.Config.Http.ExternalUrl != "" {
+	if externalURL != "" {
 		if isDirectDownload {
 			return fmt.Sprintf("%s%spublic/api/resources/download?hash=%s",
-				settings.Config.Http.ExternalUrl, settings.Config.Http.BaseURL, hash)
+				externalURL, settings.Config.Http.BaseURL, hash)
 		}
 		return fmt.Sprintf("%s%spublic/share/%s",
-			settings.Config.Http.ExternalUrl, settings.Config.Http.BaseURL, hash)
+			externalURL, settings.Config.Http.BaseURL, hash)
 	}
 
 	if isDirectDownload {

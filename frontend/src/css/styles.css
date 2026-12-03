@@ -61,7 +61,8 @@
     transform 0.2s ease,
     width 0.2s ease,
     height 0.2s ease,
-    margin 0.2s ease;
+    margin 0.2s ease,
+    opacity 0.15s ease;
   border: 0;
   margin: 0;
   color: var(--textPrimary);
@@ -72,6 +73,7 @@
   text-align: left;
   position: relative;
   border-radius: var(--borderRadius);
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Elements that are both an action and a button get flat button chrome.
@@ -121,10 +123,7 @@
   cursor: pointer;
 }
 
-.clickable:hover,
 .plyr .plyr__control:hover,
-button:hover,
-.action:hover,
 .listing-item.drag-hover {
   box-shadow: var(
     --hover-shadow,
@@ -133,8 +132,23 @@ button:hover,
   transform: var(--hover-transform, scale(1.02));
 }
 
-.action:not(:disabled):hover {
-  background-color: var(--action-hover-background, rgb(0 0 0 / 12%));
+.button:not(:disabled):hover {
+  opacity: 0.9;
+}
+
+.action:hover,
+.action:active,
+.action:focus,
+.action:focus-visible {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transform: none;
+}
+
+.action:not(:disabled):hover,
+.action:not(:disabled):active {
+  opacity: 0.72;
 }
 
 .action .counter {

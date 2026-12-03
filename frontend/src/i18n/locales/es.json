@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Enlace compartido eliminado",
     "notice": "Cuando se crea un recurso compartido, este quedará más expuesto al público y tendrá diferentes reglas de acceso. Si no está configurado de forma segura, cualquiera podrá acceder a él.",
     "readOnlySourceNotice": "Esta fuente es de sólo lectura. Los recursos compartidos de carga y los permisos que modifican archivos están desactivados.",
     "disableAnonymous": "Desactivar el acceso anónimo",

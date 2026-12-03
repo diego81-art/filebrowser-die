@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Delning borttagen",
     "notice": "Observera: När en andel skapas blir den mer exponerad för allmänheten och har andra regler för åtkomst. Om din andel inte är säkert konfigurerad kan vem som helst komma åt den.",
     "readOnlySourceNotice": "Denna källa är skrivskyddad. Uppladdningsandelar och behörigheter som ändrar filer är inaktiverade.",
     "disableAnonymous": "Inaktivera anonym åtkomst",

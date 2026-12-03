@@ -195,13 +195,23 @@ export default {
   display: flex;
   flex-direction: column;
   height: 100%;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   align-items: center;
   padding-bottom: 0.5em;
 }
 
 .settings-views {
-  max-width: 1000px;
+  max-width: min(1000px, 100%);
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.settings-views > div {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .settings-views .card-title {
@@ -211,6 +221,13 @@ export default {
 .settings-views .card {
   border: var(--borderWidth) solid var(--divider);
   opacity: 1;
+}
+
+@media (width <= 768px) {
+  .dashboard {
+    margin: 0 !important;
+    padding: 0.65em 0.65em 4.5em;
+  }
 }
 
 </style>

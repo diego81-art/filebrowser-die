@@ -150,7 +150,8 @@ export function showPopup(type, message, options = {}) {
     persistent = false,
     autoclose,
     icon,
-    buttons
+    buttons,
+    isMultipleSelection = false,
   } = options
 
   // Determine if notification should auto-close
@@ -182,7 +183,7 @@ export function showPopup(type, message, options = {}) {
     timeoutRemaining: null,
     progress: 100, // Start at 100% - will decrease based in the remaining timeout
     progressInterval: null, // Interval ID
-    isMultipleSelection: true
+    isMultipleSelection: Boolean(isMultipleSelection)
   }
 
   notifications.push(notification)
@@ -361,18 +362,29 @@ export function showError(message, options = {}) {
 }
 
 export function showMultipleSelection() {
-  const message = i18n.global.t('files.multipleSelectionEnabled');
-  showPopup('success', message, { persistent: true });
-  const Notification = notifications.at(-1);
-  if (Notification) {
-    Notification.isMultipleSelection = true;
+  if (notifications.some(n => n.isMultipleSelection)) {
+    return;
   }
+  const message = i18n.global.t('files.multipleSelectionEnabled');
+  showPopup('success', message, { persistent: true, isMultipleSelection: true });
 }
 
-export function hideMultipleSelection() {
-  const multipleNotification = notifications.find(n => n.isMultipleSelection);
-  if (multipleNotification) {
-    closeNotification(multipleNotification.id);
+export function hideMultipleSelection(keepMultiple = false) {
+  const multipleNotifications = notifications.filter(n => n.isMultipleSelection);
+  if (multipleNotifications.length === 0) {
+    return;
+  }
+  if (keepMultiple) {
+    for (const notification of multipleNotifications) {
+      if (notification.timeoutId) clearTimeout(notification.timeoutId);
+      if (notification.progressInterval) clearInterval(notification.progressInterval);
+    }
+    notifications = notifications.filter(n => !n.isMultipleSelection);
+    notifyUpdate();
+    return;
+  }
+  for (const notification of multipleNotifications) {
+    closeNotification(notification.id);
   }
 }
 

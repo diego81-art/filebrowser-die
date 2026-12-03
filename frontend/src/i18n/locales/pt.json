@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Partilha eliminada",
     "notice": "Nota: quando uma partilha é criada, fica mais exposta ao público e tem regras de acesso diferentes. Se a sua partilha não estiver configurada de forma segura, pode ser acedida por qualquer pessoa.",
     "readOnlySourceNotice": "Esta fonte é apenas de leitura. As partilhas de carregamento e as permissões que modificam ficheiros estão desactivadas.",
     "disableAnonymous": "Desativar o acesso anónimo",

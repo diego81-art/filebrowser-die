@@ -48,67 +48,16 @@
         >
           <i class="material-symbols">file_download</i>
         </button>
-        <template v-if="!isMobile && selectedCount > 0">
-          <button
-            v-if="canShareSelected"
-            type="button"
-            class="action button"
-            :aria-label="$t('general.share')"
-            :title="$t('general.share')"
-            @click="shareSelected"
-          >
-            <i class="material-symbols">share</i>
-          </button>
-          <button
-            v-if="canRenameSelected"
-            type="button"
-            class="action button"
-            :aria-label="$t('general.rename')"
-            :title="$t('general.rename')"
-            @click="renameSelected"
-          >
-            <i class="material-symbols">edit</i>
-          </button>
-          <button
-            v-if="canCopyOrMoveSelected"
-            type="button"
-            class="action button"
-            :aria-label="$t('buttons.copyFile')"
-            :title="$t('buttons.copyFile')"
-            @click="copySelected"
-          >
-            <i class="material-symbols">file_copy</i>
-          </button>
-          <button
-            v-if="canCopyOrMoveSelected"
-            type="button"
-            class="action button"
-            :aria-label="$t('buttons.moveFile')"
-            :title="$t('buttons.moveFile')"
-            @click="moveSelected"
-          >
-            <i class="material-symbols">forward</i>
-          </button>
-          <button
-            v-if="canDeleteSelected"
-            type="button"
-            class="action button"
-            :aria-label="$t('general.delete')"
-            :title="$t('general.delete')"
-            @click="deleteSelected"
-          >
-            <i class="material-symbols">delete</i>
-          </button>
-          <button
-            type="button"
-            class="action button"
-            :aria-label="$t('general.actions')"
-            :title="$t('general.actions')"
-            @click="openSelectedContextMenu"
-          >
-            <i class="material-symbols">more_vert</i>
-          </button>
-        </template>
+        <button
+          v-if="canShareSelected"
+          type="button"
+          class="action button"
+          :aria-label="$t('general.share')"
+          :title="$t('general.share')"
+          @click="shareSelected"
+        >
+          <i class="material-symbols">share</i>
+        </button>
       </div>
     </template>
     <template v-else>
@@ -139,7 +88,7 @@
         @action="toggleViewMenu"
         :disabled="viewModeChangeLocked"
       />
-      <template v-else>
+      <template v-else-if="!showHeaderSwitchView">
         <action
           class="overflow-menu-button button"
           :icon="iconName"
@@ -148,6 +97,18 @@
         />
       </template>
     </template>
+    <button
+      v-if="showHeaderMoreButton"
+      type="button"
+      class="action button header-more-button"
+      :aria-label="$t('general.actions')"
+      :title="$t('general.actions')"
+      :aria-expanded="showHeaderMoreMenu ? 'true' : 'false'"
+      aria-haspopup="menu"
+      @click.stop="toggleHeaderMoreMenu"
+    >
+      <i class="material-symbols">more_vert</i>
+    </button>
   </header>
 
   <!-- Quick View Switcher & Icon Size Slider (Bottom-sheet on mobile, popover on desktop) -->
@@ -215,15 +176,170 @@
       </div>
     </div>
   </Teleport>
+
+  <!-- Top-Right Contextual Actions Dropdown (⋮) -->
+  <Teleport to="body">
+    <div
+      v-if="showHeaderMoreMenu"
+      class="header-more-backdrop"
+      @click="showHeaderMoreMenu = false"
+    >
+      <div
+        class="header-more-dropdown floating-window"
+        role="menu"
+        :aria-label="$t('general.actions')"
+        @click.stop
+      >
+        <template v-if="selectedCount === 0">
+          <template v-if="canCreateInCurrentDir">
+            <button
+              type="button"
+              class="header-more-item"
+              role="menuitem"
+              @click="onHeaderNewDir"
+            >
+              <i class="material-symbols">create_new_folder</i>
+              <span>{{ $t('files.newFolder') }}</span>
+            </button>
+            <button
+              type="button"
+              class="header-more-item"
+              role="menuitem"
+              @click="onHeaderNewFile"
+            >
+              <i class="material-symbols">note_add</i>
+              <span>{{ $t('files.newFile') }}</span>
+            </button>
+            <button
+              type="button"
+              class="header-more-item"
+              role="menuitem"
+              @click="onHeaderUpload"
+            >
+              <i class="material-symbols">file_upload</i>
+              <span>{{ $t('general.upload') }}</span>
+            </button>
+            <button
+              v-if="hasClipboardItems"
+              type="button"
+              class="header-more-item"
+              role="menuitem"
+              @click="onHeaderPaste"
+            >
+              <i class="material-symbols">content_paste</i>
+              <span>{{ $t('general.paste') }}</span>
+            </button>
+            <hr class="header-more-divider" />
+          </template>
+          <button
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderRefresh"
+          >
+            <i class="material-symbols">refresh</i>
+            <span>{{ $t('buttons.refresh') }}</span>
+          </button>
+        </template>
+        <template v-else>
+          <button
+            v-if="canRenameSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderRename"
+          >
+            <i class="material-symbols">edit</i>
+            <span>{{ $t('general.rename') }}</span>
+          </button>
+          <button
+            v-if="canCopyOrMoveSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderCopy"
+          >
+            <i class="material-symbols">file_copy</i>
+            <span>{{ $t('buttons.copyFile') }}</span>
+          </button>
+          <button
+            v-if="canCopyOrMoveSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderMove"
+          >
+            <i class="material-symbols">forward</i>
+            <span>{{ $t('buttons.moveFile') }}</span>
+          </button>
+          <button
+            v-if="canArchiveSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderArchive"
+          >
+            <i class="material-symbols">archive</i>
+            <span>{{ $t('prompts.archive') }}</span>
+          </button>
+          <button
+            v-if="canUnarchiveSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderUnarchive"
+          >
+            <i class="material-symbols">unarchive</i>
+            <span>{{ $t('prompts.unarchive') }}</span>
+          </button>
+          <button
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderInfo"
+          >
+            <i class="material-symbols">info</i>
+            <span>{{ $t('general.info', { suffix: '' }) }}</span>
+          </button>
+          <button
+            v-if="canShareSelected"
+            type="button"
+            class="header-more-item"
+            role="menuitem"
+            @click="onHeaderShare"
+          >
+            <i class="material-symbols">share</i>
+            <span>{{ $t('general.share') }}</span>
+          </button>
+          <hr v-if="canDeleteSelected" class="header-more-divider" />
+          <button
+            v-if="canDeleteSelected"
+            type="button"
+            class="header-more-item header-more-item--danger"
+            role="menuitem"
+            @click="onHeaderDelete"
+          >
+            <i class="material-symbols">delete</i>
+            <span>{{ $t('general.delete') }}</span>
+          </button>
+        </template>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <script>
 import { router } from "@/router/index.ts";
 import { getters, state, mutations } from "@/store/index.ts";
+import { notify } from "@/notify/index.ts";
 import Action from "@/components/Action.vue";
 import { globalVars } from "@/utils/constants.ts";
 import { url } from "@/utils/index.ts";
 import downloadFiles from "@/utils/download.js";
+import { useListingClipboard } from "@/composables/useListingClipboard.ts";
+import { settingsApi } from "@/api/index.js";
+
+const { handleInternalPaste, hasInternalItems } = useListingClipboard();
 
 export default {
   name: "UnifiedHeader",
@@ -234,12 +350,17 @@ export default {
     return {
       viewModes: ["list", "normal", "icons"],
       showViewMenu: false,
+      showHeaderMoreMenu: false,
       lastNonListGallerySize: null,
     };
   },
   watch: {
     "$route.fullPath"() {
       this.showViewMenu = false;
+      this.showHeaderMoreMenu = false;
+    },
+    selectedCount() {
+      this.showHeaderMoreMenu = false;
     },
   },
   computed: {
@@ -252,10 +373,6 @@ export default {
           return state.shareInfo?.title;
         }
         return state.req.name;
-      }
-      const currentTool = getters.currentTool();
-      if (currentTool) {
-        return currentTool.name;
       }
       return state.req.name;
     },
@@ -275,6 +392,7 @@ export default {
     isMultiSelectActive() {
       return Boolean(
         this.isListingView &&
+          !state.req?.isVolumesHome &&
           (state.multiple || this.selectedCount > 0),
       );
     },
@@ -307,6 +425,35 @@ export default {
     canDeleteSelected() {
       return this.selectedCount > 0 && Boolean(getters.sourcePermissions().delete);
     },
+    showHeaderMoreButton() {
+      return this.isListingView && !this.disableNavButtons;
+    },
+    canCreateInCurrentDir() {
+      if (state.req?.isVolumesHome) return false;
+      if (getters.isShare()) {
+        return state.shareInfo?.allowCreate === true;
+      }
+      return Boolean(getters.sourcePermissions().create);
+    },
+    hasClipboardItems() {
+      return (Array.isArray(state.clipboard?.items) && state.clipboard.items.length > 0) || hasInternalItems();
+    },
+    canArchiveSelected() {
+      return (
+        this.selectedCount > 0 &&
+        !getters.isShare() &&
+        Boolean(getters.sourcePermissions().modify) &&
+        !this.canUnarchiveSelected
+      );
+    },
+    canUnarchiveSelected() {
+      if (this.selectedCount !== 1 || getters.isShare() || !getters.sourcePermissions().modify) {
+        return false;
+      }
+      const item = this.getSelectedItems()[0];
+      const name = (item?.path || item?.name || "").toLowerCase();
+      return name.endsWith(".zip") || name.endsWith(".tar.gz") || name.endsWith(".tgz");
+    },
     gallerySizeValue() {
       return state.user?.gallerySize ?? 5;
     },
@@ -326,11 +473,8 @@ export default {
     isListingView() {
       return getters.currentView() === "listingView";
     },
-    isAdvancedSearchRoute() {
-      return (state.route?.path || "") === "/tools/advancedSearch";
-    },
     showHeaderSwitchView() {
-      return this.isListingView || this.isAdvancedSearchRoute;
+      return this.isListingView;
     },
     iconName() {
       return getters.currentPromptName() === "OverflowMenu"
@@ -374,9 +518,8 @@ export default {
       return this.$t("buttons.switchView");
     },
     isDisabledMultiAction() {
-      const regularDisabled = getters.isStickySidebar() && getters.multibuttonState() === "menu";
       const shareDisabled = state.shareInfo?.disableSidebar && getters.multibuttonState() === "menu";
-      return regularDisabled || shareDisabled;
+      return Boolean(shareDisabled);
     },
     showSwitchView() {
       return this.showHeaderSwitchView;
@@ -504,12 +647,14 @@ export default {
     },
     downloadSelected() {
       if (this.selectedCount === 0) return;
+      notify.hideMultipleSelection?.(true);
       downloadFiles(state.selected);
     },
     openSelectedInfo() {
       if (this.selectedCount === 0) return;
       const item = this.getSelectedItems()[0];
       if (!item) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({
         name: "info",
@@ -525,39 +670,137 @@ export default {
     shareSelected() {
       const item = this.getSelectedItems()[0];
       if (!item) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({ name: "share", props: { item } });
     },
     renameSelected() {
       const item = this.getSelectedItems()[0];
       if (!item) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({ name: "rename", props: { item, parentItems: state.req?.items || [] } });
     },
     copySelected() {
       const items = this.getSelectedItems();
       if (items.length === 0) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({ name: "move", props: { items, operation: "copy" } });
     },
     moveSelected() {
       const items = this.getSelectedItems();
       if (items.length === 0) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({ name: "move", props: { items, operation: "move" } });
     },
     deleteSelected() {
       const items = this.getSelectedItems();
       if (items.length === 0) return;
+      notify.hideMultipleSelection?.(true);
       mutations.closeHovers();
       mutations.showPrompt({ name: "delete", props: { items } });
     },
-    openSelectedContextMenu() {
-      if (this.selectedCount === 0) return;
+    toggleHeaderMoreMenu() {
+      this.showViewMenu = false;
+      mutations.closeHovers();
+      this.showHeaderMoreMenu = !this.showHeaderMoreMenu;
+    },
+    onHeaderNewDir() {
+      this.showHeaderMoreMenu = false;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "newDir", props: { base: null } });
+    },
+    onHeaderNewFile() {
+      this.showHeaderMoreMenu = false;
+      mutations.closeHovers();
+      mutations.showPrompt({ name: "newFile", props: { base: null } });
+    },
+    onHeaderUpload() {
+      this.showHeaderMoreMenu = false;
+      mutations.closeHovers();
       mutations.showPrompt({
-        name: "ContextMenu",
-        props: { showCentered: true },
+        name: "upload",
+        props: { targetPath: state.req?.path || "/", targetSource: state.req?.source || "" },
       });
+    },
+    async onHeaderPaste() {
+      this.showHeaderMoreMenu = false;
+      mutations.closeHovers();
+      await handleInternalPaste();
+    },
+    async onHeaderRefresh() {
+      this.showHeaderMoreMenu = false;
+      if (state.req?.isVolumesHome) {
+        try {
+          const sourceinfo = await settingsApi.sources();
+          mutations.updateSourceInfo(sourceinfo);
+        } catch (err) {
+          console.error("Failed to refresh sources:", err);
+        }
+      }
+      mutations.setReload(true);
+    },
+    onHeaderRename() {
+      this.showHeaderMoreMenu = false;
+      this.renameSelected();
+    },
+    onHeaderCopy() {
+      this.showHeaderMoreMenu = false;
+      this.copySelected();
+    },
+    onHeaderMove() {
+      this.showHeaderMoreMenu = false;
+      this.moveSelected();
+    },
+    onHeaderArchive() {
+      this.showHeaderMoreMenu = false;
+      const items = this.getSelectedItems().map((item) => ({
+        path: item.path,
+        name: item.name,
+        source: item.source || state.req?.source,
+      }));
+      if (items.length === 0) return;
+      notify.hideMultipleSelection?.(true);
+      mutations.closeHovers();
+      mutations.showPrompt({
+        name: "archive",
+        props: {
+          items,
+          source: state.req?.source,
+          currentPath: state.req?.path || "/",
+        },
+      });
+    },
+    onHeaderUnarchive() {
+      this.showHeaderMoreMenu = false;
+      const item = this.getSelectedItems()[0];
+      if (!item) return;
+      notify.hideMultipleSelection?.(true);
+      mutations.closeHovers();
+      mutations.showPrompt({
+        name: "unarchive",
+        props: {
+          item: {
+            path: item.path,
+            source: item.source || state.req?.source,
+            name: item.name,
+          },
+        },
+      });
+    },
+    onHeaderInfo() {
+      this.showHeaderMoreMenu = false;
+      this.openSelectedInfo();
+    },
+    onHeaderShare() {
+      this.showHeaderMoreMenu = false;
+      this.shareSelected();
+    },
+    onHeaderDelete() {
+      this.showHeaderMoreMenu = false;
+      this.deleteSelected();
     },
     switchView() {
       mutations.closeHovers();
@@ -580,7 +823,12 @@ export default {
     },
     performNavigation(cv) {
       if (cv === "listingView" || ( getters.isShare() && getters.multibuttonState() !== "close") || cv === "tools") {
-        mutations.toggleSidebar();
+        if (getters.isStickySidebar()) {
+          void mutations.updateCurrentUser({ stickySidebar: false });
+          mutations.setSidebarVisible(false);
+        } else {
+          mutations.toggleSidebar();
+        }
       } else if (cv === "settings" && getters.isMobile()) {
         mutations.toggleSidebar();
       } else {
@@ -741,6 +989,7 @@ header {
 
 /* Multi-select top bar */
 header.multi-select-header {
+  z-index: 5;
   background-color: color-mix(in srgb, var(--primaryColor) 18%, var(--background));
   border-bottom: 1px solid color-mix(in srgb, var(--primaryColor) 35%, var(--divider));
 }
@@ -956,6 +1205,81 @@ header.multi-select-header {
     width: 22px;
     height: 22px;
   }
+}
+
+.header-more-button {
+  flex-shrink: 0;
+  margin-left: 0.15em;
+}
+
+.header-more-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  background: transparent;
+}
+
+.header-more-dropdown {
+  position: fixed;
+  top: calc(var(--header-height) + 4px);
+  right: max(8px, var(--safe-area-right));
+  width: min(230px, 86vw);
+  max-height: calc(100dvh - var(--header-height) - 16px);
+  overflow-y: auto;
+  padding: 0.35rem;
+  border-radius: 0.75rem;
+  background-color: var(--surfacePrimary, #ebebeb);
+  border: 1px solid var(--divider);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 24%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+:global(.dark-mode) .header-more-dropdown {
+  background-color: var(--surfacePrimary, #20292f);
+}
+
+.header-more-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 40px;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--textPrimary);
+  font-size: 0.94rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+
+.header-more-item:hover,
+.header-more-item:active {
+  background: var(--hoverOverlay);
+}
+
+.header-more-dropdown .header-more-item > .material-symbols {
+  font-size: 20px;
+  color: var(--textSecondary);
+  flex-shrink: 0;
+}
+
+.header-more-dropdown .header-more-item--danger,
+.header-more-dropdown .header-more-item--danger > .material-symbols {
+  color: #e53935;
+}
+
+.header-more-divider {
+  border: none;
+  border-top: 1px solid var(--divider);
+  margin: 0.2rem 0.35rem;
 }
 
 @keyframes sheet-slide-up {

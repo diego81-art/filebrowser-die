@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Partekatzea ezabatu da",
     "notice": "Oharra: partekatze bat sortzen denean, publikoki agerian geratzen da neurri handiagoan eta sarbide-arau desberdinak ditu. Partekatzea modu seguruan konfiguratuta ez badago, edonor sar daiteke bertara.",
     "readOnlySourceNotice": "Iturri hau irakurtzeko soilik da. Igoera-partekatzeak eta fitxategiak aldatzen dituzten baimenak desgaituta daude.",
     "disableAnonymous": "Desgaitu sarbide anonimoa",

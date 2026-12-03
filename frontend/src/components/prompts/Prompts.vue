@@ -19,7 +19,7 @@
         height: sizes[prompt.id]?.height ? `${sizes[prompt.id].height}px` : null,
         maxWidth: sizes[prompt.id]?.width ? 'none' : null,
         maxHeight: sizes[prompt.id]?.height ? 'none' : null,
-        zIndex: 5 + prompts.indexOf(prompt),
+        zIndex: 200 + prompts.indexOf(prompt),
       }"
       :aria-label="`${prompt.name}-prompt`"
     >
@@ -806,10 +806,10 @@ export default {
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  z-index: 6;
-  max-width: 40em;
+  z-index: 200;
+  max-width: 34em;
   width: 90%;
-  max-height: 80vh;
+  max-height: 76dvh;
   animation: .1s show forwards;
   display: flex !important;
   flex-direction: column;
@@ -843,9 +843,9 @@ export default {
 .floating-window > :deep(.card-content) {
   position: relative;
   z-index: 1;
-  padding: 0.5em;
-  padding-top: 3.5em;
-  padding-bottom: 3.5em;
+  padding: 0.65em 0.85em;
+  padding-top: 3.1em;
+  padding-bottom: 3.25em;
   margin-top: 1px;
   margin-bottom: 1px;
   flex: 1 1 auto;
@@ -878,9 +878,9 @@ export default {
   right: 0;
   display: flex;
   justify-content: flex-end;
-  padding: 0.5em;
-  height: 3em;
-  gap: 0.25em;
+  padding: 0.4em 0.65em;
+  height: 2.75em;
+  gap: 0.35em;
 }
 
 .floating-window :deep(.prompt-taskbar) {
@@ -926,15 +926,16 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2em;
-  height: 2em;
+  width: 1.85em;
+  height: 1.85em;
+  margin-left: 0.45em;
   padding: 0;
   border: none;
   border-radius: 50%;
-  background: #c62828;
-  color: #fff;
+  background: rgb(128 128 128 / 16%);
+  color: var(--textPrimary);
   cursor: pointer;
-  transition: background 0.15s, filter 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .prompt-close:disabled {
@@ -959,7 +960,7 @@ export default {
   touch-action: none;
   transition: background 0.15s;
   background: var(--surfaceSecondary);
-  height: 3em;
+  height: 2.65em;
   z-index: 10;
 }
 
@@ -974,6 +975,8 @@ export default {
 
 .prompt-close-right .prompt-close {
   order: 3;
+  margin-left: 0;
+  margin-right: 0.45em;
 }
 
 .prompt-resize-corner {
@@ -992,9 +995,9 @@ export default {
   margin-right: auto;
 }
 
-.prompt-close:hover {
-  background: #b71c1c;
-  filter: brightness(1.1);
+.prompt-close:hover,
+.prompt-close:active {
+  background: rgb(128 128 128 / 28%);
 }
 
 .prompt-close .material-symbols {
@@ -1107,19 +1110,20 @@ export default {
 
 @media (width <= 768px) {
   .floating-window {
-    width: calc(100dvw - 1rem);
-    max-width: 95dvw;
-    max-height: calc(100dvh - 2rem);
+    width: min(92vw, 370px);
+    max-width: 92vw;
+    max-height: 78dvh;
   }
 
   .floating-window > :deep(.card-actions) {
     height: auto;
-    min-height: 3em;
+    min-height: 2.65em;
+    padding: 0.35em 0.6em;
     flex-wrap: wrap;
   }
 
   .floating-window > :deep(.card-actions) .button {
-    min-height: 40px;
+    min-height: 36px;
   }
 }
 

@@ -77,13 +77,6 @@
       </div>
     </div>
 
-    <div v-if="!showAddForm && context === 'user' && !isDefaultsMode" class="settings-items">
-      <ToggleSwitch class="item" :modelValue="showToolsInSidebar"
-        @update:model-value="onShowToolsInSidebarChange"
-        :name="$t('profileSettings.showToolsInSidebar')"
-        :description="$t('profileSettings.showToolsInSidebarDescription')" />
-    </div>
-
     <!-- Add New Link Section -->
     <div v-if="!showAddForm" class="add-link-section">
       <button
@@ -625,9 +618,6 @@ export default {
       }
       if (this.canListShares) {
         options.push({ value: "share", label: this.$t("general.share") });
-      }
-      if (this.context === "user") {
-        options.push({ value: "tool", label: this.$t("general.tool") });
       }
       options.push(
         { value: "custom", label: this.$t("sidebar.customLink") },

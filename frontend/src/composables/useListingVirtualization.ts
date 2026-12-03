@@ -98,6 +98,8 @@ export interface ListingVirtualizationOptions<T extends VirtualItem = fileListIt
   /** Makes this the main listing that keyboard navigation, selection and drag-select use */
   register?: boolean;
   minItems?: number;
+  /** When returning true, renders all items directly without virtual windowing (e.g. mobile touch scroll). */
+  disabled?: () => boolean;
 }
 
 /** The ancestor that scrolls */
@@ -149,7 +151,8 @@ export function useListingVirtualization<T extends VirtualItem = fileListItemInd
   );
   const minItems = options.minItems ?? DEFAULT_MIN_ITEMS;
   const totalItems = computed(() => gridGroups.value.reduce((total, gridGroup) => total + gridGroup.count, 0));
-  const active = computed(() => !unsupported.value && !unmeasurable.value && totalItems.value >= minItems);
+  const disabled = computed(() => Boolean(options.disabled?.()));
+  const active = computed(() => !disabled.value && !unsupported.value && !unmeasurable.value && totalItems.value >= minItems);
   const settled = computed(() => active.value && metrics.value !== null && !settling.value);
 
   function currentScroller(): HTMLElement | null {

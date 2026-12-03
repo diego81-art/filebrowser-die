@@ -39,7 +39,7 @@ vi.mock('@/utils/constants', () => {
   };
 });
 
-import { buildWebDavUrl, extractSourceFromPath, getApiPath, getPublicApiPath, pathsMatch, removePrefix } from './url.js';
+import { buildWebDavUrl, extractSourceFromPath, getApiPath, getPublicApiPath, normalizeShareUrl, pathsMatch, removePrefix } from './url.js';
 
 describe('testurl', () => {
 
@@ -202,5 +202,21 @@ describe('buildWebDavUrl', () => {
 
   it('points at the source root for the root path', () => {
     expect(buildWebDavUrl('data', '/')).toBe('/files/dav/data/');
+  });
+});
+
+describe('normalizeShareUrl', () => {
+  it('rebuilds http backend share URLs on current https window.location.origin', () => {
+    vi.stubGlobal('window', { location: { origin: 'https://file.dienas.duckdns.org:10443' } });
+    try {
+      expect(normalizeShareUrl('http://file.dienas.duckdns.org:10443/public/share/abc123'))
+        .toBe('https://file.dienas.duckdns.org:10443/public/share/abc123');
+      expect(normalizeShareUrl('http://127.0.0.1:8086/public/api/resources/download?hash=abc123'))
+        .toBe('https://file.dienas.duckdns.org:10443/public/api/resources/download?hash=abc123');
+      expect(normalizeShareUrl('', '/public/share/xyz'))
+        .toBe('https://file.dienas.duckdns.org:10443/public/share/xyz');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

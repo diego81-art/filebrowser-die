@@ -1,3 +1,12 @@
+> [!NOTE]
+> **`filebrowser-die`** è un fork personalizzato di [**FileBrowser Quantum (`gtsteffaniak/filebrowser`)**](https://github.com/gtsteffaniak/filebrowser), rilasciato sotto licenza **Apache 2.0** (vedi [`LICENSE`](LICENSE)).
+>
+> **Principali personalizzazioni UI mobile-first:**
+> - Selezione multipla touch con long-press a intervalli (stile FileManager+ Android), barra azioni superiore compatta con **Seleziona tutto**, **Info**, **Scarica** e **Condividi**, e ritorno da anteprima a pieno schermo senza selezione residua.
+> - Vista **Galleria** di default al 4° step di zoom con miniature a pieno bordo, titoli sempre visibili sulle cartelle, icone pulite per cartelle/testo e badge Play sulle miniature video.
+> - **Vista Elenco** compatta con miniature squadrate fino ai bordi della riga e rimozione completa delle anteprime flottanti al passaggio del mouse.
+> - Sidebar mobile compatta con card info cartella, badge versione (`Die vX.Y.Z`), accesso diretto al menu Impostazioni, uscita in un tap e navigazione Home/Indietro senza loop.
+
 <div align="center">
 
   [![Codacy Badge](https://app.codacy.com/project/badge/Grade/0b548794f2ac4871a0cf7aa9ecab049f)](https://app.codacy.com/gh/gtsteffaniak/filebrowser/dashboard?utm_source=gh&utm_medium=referral&utm_content=&utm_campaign=Badge_grade)

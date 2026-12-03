@@ -1028,7 +1028,7 @@ func SetDefaults(generate bool) Settings {
 				PopUp:              boolPtr(true),
 				DisablePreviewExt:  "",
 				HighQuality:        boolPtr(true),
-				Folder:             boolPtr(true),
+				Folder:             boolPtr(false),
 				Models:             boolPtr(true),
 			},
 			FileViewer: UserDefaultsFileViewer{

@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "已删除分享",
     "notice": "注意：创建共享后，它将更多地向公众开放，并有不同的访问规则。如果未对共享进行安全配置，任何人都可以访问它。",
     "readOnlySourceNotice": "此源为只读。上传共享和修改文件的权限被禁用。",
     "disableAnonymous": "禁用匿名访问",

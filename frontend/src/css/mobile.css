@@ -44,7 +44,7 @@
   }
 
   /* Other mobile styles */
-  .compact .listing-item div:first-of-type {
+  .compact .listing-item > div:not(.item-select-checkbox):first-of-type {
     width: unset !important;
   }
   .list .listing-item .text {
@@ -79,13 +79,17 @@
     left: 1em;
     transform-origin: top left;
   }
+  .listing-view-root {
+    height: auto !important;
+    min-height: 100%;
+  }
   .listing-items {
     margin-bottom: 5em;
     margin-left: 0.5em;
     margin-right: 0.5em;
     width: auto !important;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow-x: clip;
   }
 
   /* Don't override width for gallery and icons views - they use CSS variables */

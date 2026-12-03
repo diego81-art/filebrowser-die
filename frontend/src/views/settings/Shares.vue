@@ -85,7 +85,7 @@
           :disabled="row.shareType === 'upload'"
           class="action"
           v-if="row.downloadURL"
-          @click.stop="copyToClipboard(row.downloadURL)"
+          @click.stop="copyToClipboard(buildDownloadLink(row))"
           :aria-label="$t('buttons.copyDownloadLinkToClipboard')"
           :title="$t('buttons.copyDownloadLinkToClipboard')"
         >
@@ -108,6 +108,8 @@ import { activityViewerPresets } from "@/utils/activityViewerLink.js";
 import { fromNowSeconds } from "@/utils/moment.ts";
 import { eventBus } from "@/store/eventBus.ts";
 import { copyToClipboard } from "@/utils/clipboard.js";
+import { globalVars } from "@/utils/constants.ts";
+import { normalizeShareUrl } from "@/utils/url.js";
 
 export default {
   name: "shares",
@@ -283,7 +285,11 @@ export default {
      * @param {any} share
      */
     buildLink(share) {
-      return share.shareURL;
+      const fallback = share?.hash ? `${globalVars.baseURL || "/"}public/share/${share.hash}` : "";
+      return normalizeShareUrl(share?.shareURL, fallback);
+    },
+    buildDownloadLink(share) {
+      return normalizeShareUrl(share?.downloadURL);
     },
   },
 };

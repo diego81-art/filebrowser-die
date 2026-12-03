@@ -338,6 +338,7 @@
     }
   },
   "share": {
+    "shareDeleted": "Jako poistettu",
     "notice": "Huomaa: jaon luominen voi tuoda sisällön julkisesti saataville ja jakoon sovelletaan erilaisia käyttöoikeuksia. Jos jakoa ei ole suojattu asianmukaisesti, kuka tahansa voi päästä sen sisältöön.",
     "readOnlySourceNotice": "Tämä lähde on vain luku -tilassa. Tiedostojen lähettämiseen tarkoitetut jakolinkit ja tiedostoja muuttavat käyttöoikeudet on poistettu käytöstä.",
     "disableAnonymous": "Estä anonyymi käyttö",

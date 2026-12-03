@@ -124,6 +124,7 @@ export interface ReqObject {
 
   // Directory listing properties
   listing?: FileListItem[];
+  isVolumesHome?: boolean;
 }
 
 export interface ShareInfoObject {

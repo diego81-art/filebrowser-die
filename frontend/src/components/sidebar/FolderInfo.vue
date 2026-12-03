@@ -206,4 +206,23 @@ watch(
 .folder-info-lock-value.locked i {
   color: var(--primaryColor);
 }
+
+@media (width <= 768px) {
+  .sidebar-folder-info {
+    margin: 0;
+    padding: 0.45em 0.65em;
+    gap: 0.3em;
+    flex-shrink: 0;
+  }
+
+  .folder-info-header {
+    font-size: 0.85em;
+    padding-bottom: 0.25em;
+  }
+
+  .folder-info-rows {
+    gap: 0.2em;
+    font-size: 0.78em;
+  }
+}
 </style>
